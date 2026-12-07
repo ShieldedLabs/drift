@@ -5,7 +5,7 @@ import Drift.Render.IR
 # Simple, High-Clarity Webpage Renderer (`Drift.Render.Html`)
 
 Generates a single self-contained, zero-dependency HTML document (`doc/reductions.html`)
-visualizing Drift v3 reductions like a typeset specification sheet:
+visualizing Drift reductions like a typeset specification sheet:
 - Calm, paper-grade typography and layout (no dashboard clutter, charts, or dark neon chrome).
 - Clear Hoare contract (`Precondition P ──▶ Postcondition Q`), oracle/root/pad interfaces,
   white-box framing badges (`zeroWhen`, `orBool`, `otpMask_sound`, `dloop`), and local `where` notation.
@@ -23,7 +23,7 @@ private def htmlHeadAndCss : String := r###"<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Drift v3 — Reduction Specifications</title>
+<title>Drift — Reduction Specifications</title>
 <style>
   :root {
     --canvas: #f6f6f3;
@@ -1093,7 +1093,7 @@ private def htmlHeadAndCss : String := r###"<!DOCTYPE html>
 <div class="page-wrap">
   <header class="topbar">
     <div class="brand">
-      <span class="brand-title">Drift v3</span>
+      <span class="brand-title">Drift</span>
       <span class="brand-sub">Interactive Reduction Specifications · Lean 4 Kernel-Projected</span>
     </div>
     <nav class="doc-tabs" id="doc-tabs" aria-label="Reduction catalog"></nav>

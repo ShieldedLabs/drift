@@ -1,36 +1,39 @@
-# Drift (v3)
+# Drift
 
-**Drift v3** is a higher-order functional Lean 4 (`v4.36.0`) framework for public-coin interactive oracle reductions, white-box protocol transformations (one-time-pad masking, public-coin vector telescopes, and chained Fiat–Shamir lowering), partial-word proximity coding, and compositional multi-stage zero-knowledge simulation.
+Drift is a Lean library for proving the security of cryptographic protocols. When a hash takes the place of a verifier’s random challenge, a prover can try many messages, examine the challenge each would produce, and publish only its favorite transcript. How much does one more try buy?
 
-## Architecture
+## The potential of a transcript
 
-1. **Minimal Verifier-Centric Trusted `Spec` (`Drift.Core.Spec`):**
-   - `Spec/ROM.lean`: Finite distributions `Draw Ω`, indexed random oracles `Oracles`, lazy query logs `Log O`, deterministic verifiers `VAlgo O α`, and adaptive adversaries `PAlgo O α` (`evalMean`, `evalProb`, `EveryLeaf`).
-   - `Spec/Protocol.lean`: Verifier-centric non-interactive ROM security (`Complete`, `DistComplete`, `KnowledgeSound`, `AdaptiveKnowledgeSound`, `Sound`, `AdaptiveSound`) parameterized directly by `verify : X → Proof → VAlgo O Bool` — zero reduction or martingale scaffolding inside the trusted spec.
-   - `Spec/Merkle.lean`: `BitPath`, `MerkleProof`, single-path `verifyPath`, and deduplicated bottom-up `verifyMultiproof`.
-   - `Spec/ZK.lean`: Programmable ROM simulator `SimAlgo O α` and two-phase adaptive `ZeroKnowledge` (`εPre` and `εPost`).
+Consider a verifier that opens a committed table at a random position. The fraction of positions that pass is a natural score for the commitment. In a protocol with many rounds, the author chooses a score appropriate to each stage and proves that an accepting forgery has terminal score at least one. The mathematical task is to bound how far an adaptive prover can raise that score.
 
-2. **Functional Effect-Tree Reductions, Hoare Framing, & `[IsPotFrozen]` Automation (`Interact.lean`, `SoundSpec.lean`):**
-   - Public-coin interactive oracle reductions are ordinary Lean functions `In → Interact Base Out` in a 3-constructor Free Monad (`ret`, `round`, `check`).
-   - Because `Interact Base` is a `LawfulMonad`, protocols compose via `do`-notation, lexical scope (no manual context threading or `Retain` wrappers), `loop`, dependently-typed `dloop`, and **higher-order black-box reduction callbacks** `(SubIn → Interact Base SubOut) → Interact Base Out`.
-   - `SoundCert H inRoots outRoots P Q p` provides external Hoare-triple soundness certificates (`bind`, `loop`, `dloop`, `conseq`, `zeroWhen`, `orBool`, unified `frame`, `ofEmpty`, `merklePathsOpen`, `merkleMultiproofOpen`) using `CleanStepAvoiding` to freeze Merkle extractions even on unqueried or fabricated roots.
-   - Typeclasses `MemRoots`, `IsValFrozen`, `IsPropFrozen`, and `IsPotFrozen` (`retAuto`, `simpleRoundAuto`, `conseqPreAuto`, `zeroWhenAuto`, `orBoolAuto`, `frameAuto`, `merklePathsOpenAuto`, `merkleMultiproofOpenAuto`) synthesize root-membership and freezing obligations automatically.
+A Drift soundness certificate carries a pair of nonnegative quantities $(\sigma,\delta)$, evaluated on the log of base-oracle queries and answers. The **score** $\sigma$ measures progress already visible at this stage. The **carried risk** $\delta$ accounts for progress that may become visible as later challenges are revealed. For example, when a challenge is drawn in several pieces, the certificate can carry the conditional expected gain given the pieces seen so far.
 
-3. **White-Box Effect Handlers, `RoundBudget` Decoupling, & `PubTele` (`OtpMask.lean`, `Chained.lean`, `PubTele.lean`):**
-   - **OTP Masking & Public-Coin Vector Telescopes (`MaskPlan`, `MaskCert`, `VecTy`, `PubTele`):** Author an oracle-free algebraic subprotocol once; `VecTy F` automatically synthesizes `AddCommGroup`, `Module F`, and `Fintype` on pad spaces, `MaskCert` derives both standalone unmasked soundness (`toUnmaskedSoundCert`) and closure-free OTP-masked wire soundness (`wire_sound`, `otpMask_sound`) at identical error `ε`, `PubTele` derives the honest additive OTP pad encryption `encPad` + completeness identity `replay_simWire`, and `Chained.MaskSpongePlan` (`wire_aligned`, `HasMaskSponge`) lowers `MaskPlan.wire` directly to `.fs` with zero `Eq.rec`.
-   - **Chained Fiat–Shamir Compiler (`RoundPlan`, `SpongePlan`, `SpongeAligned`, `RoundBudget`, `HasSponge`):** Lowers any `Interact Base α` + `SoundCert` directly to one shared chained sponge oracle `.fs : (Digest × Block) → Out` on `Chained.realOracles Base Block SQ` via `CleanSeed` forest acyclicity (`atomic_sound_at_seed`). `RoundBudget` (`SoundCertFitsBudget`, `SpongeFitsBudget`, `SpongeAligned.of_fitsBudget`) decouples Hoare ghost rewrites from sponge block framing, while `RoundCodec` + `CompactProd` + `HasSponge` (`SpongePlan.auto`) synthesize flat proof types and `SpongePlan`s automatically via typeclass inference.
+Fix the history and a prover message $m$. Write $(\sigma',\delta')$ for the potential after the random challenge $c$. The round certificate proves
 
-4. **Partial-Word Coding & Sharp `3 B (B - 1)` Weighted Triples (`Drift.Coding`):**
-   - Partial received words `D → Option α`, `score_evenOdd` column-paired round preservation, continuous Johnson agreement-mass bounds (`johnson_mass`, `rs_johnson_mass`), sharp `3 B (B - 1)` weighted code-line triples (`weighted_code_line_triples_all`), shared OOD probes, PoW tags, batching, and hypergeometric `OpeningSet` query bounds (`uniform_hit`, `remainingQueryError_bound`).
+$$
+\mathbb E_c\!\left[\mathbf 1_{\mathrm{accept}(c)}
+  \bigl((\sigma'-\sigma)_+ + \delta'\bigr)\right]
+\;\le\; \varepsilon + \delta_m .
+$$
 
-5. **Compositional Multi-Stage Chained ROM Zero Knowledge & Duplex Security (`Drift.LinearZK`):**
-   - Running-kernel affine cosets (`uniformCoset`, `linear_surjection_step`), unsalted position-indexed Merkle commitments achieving exact `1 / |F|` per-query leaf-guessing error, and `FiberMultiStageSpec` / `ChainedMultiStageProto` / `TriangularMultiStageProto` proved directly on `Chained.realOracles`.
-   - **Causal Bad-Tape Telescoping (`CausalTape.lean`):** `tapeDraw_prob_bad_le_sum`, `prefixView`, and `zeroKnowledge_of_causal` bound multi-stage bad-challenge probabilities from 1D prefix-conditioned step bounds with zero `IsIndepCoord` or `Function.update` non-interference proofs.
-   - **Split-Exact `dloop` Linear ZK Calculus (`MaskStep.lean`):** `MaskStep.ofSplit`, `comp`, `loop`, `dloop`, `close`, `ofSplit_nonvanishing`, and `nonvanishing_pullback` compose backward-marked round surjections and kernel leaf-hiding witnesses round-by-round.
-   - **Duplex Verifier-Trace & Joint Security (`DuplexSponge.lean`):** `Duplex.StreamAccepts` (`bind`, `loop`, `dloop`, `to_verifyBool`) tracks chaining states forward across `SpongePlan` composition, and `Duplex.jointSecurity_triangular_causal` certifies `AdaptiveKnowledgeSound` and causal `ZeroKnowledge` on the shared `MultiStageChainedOracles` ROM instance.
+Here $x_+=\max(x,0)$, the indicator selects challenges that pass the round’s filter, and $\varepsilon$ is the round’s fresh error allowance. The author may assign carried risk $\delta_m$ to message $m$, subject to $\sum_{m\in S}\delta_m\le\delta$ for every finite set of distinct messages $S$. This is why the two coordinates matter. A prover can try several messages, but the same incoming risk must cover all their allocations. A drop in score on one challenge cannot cancel a gain on another. [Round certificates](Drift/Core/SoundSpec.lean)
 
-The core also includes generic random-oracle signature games and the seeded signature compiler in `Drift.Core.Signature`.
+## Higher-order reductions
+
+A reduction is a Lean function of type `A → Interact O B`. Given an input, it describes an interaction over oracles `O` that can return a value, exchange a prover message for a public challenge, or check auxiliary data such as a Merkle opening. The protocol defines the interaction. A separate certificate states its entry potential and the exit potential for each possible result.
+
+For example, suppose an inner protocol reduces a claim about a private witness to a linear equation on that witness. The inner protocol is sound, but its messages can reveal witness values. A zero-knowledge outer protocol can take the inner reduction as a function argument. It commits to the witness and random pads, runs the reduction with each private message $m_i$ published as $m_i+r_i$, and checks that removing the committed pads yields an inner transcript whose final equation holds for the committed witness.
+
+The outer soundness proof can then be written once for any inner reduction with the required certificate. At the call site, the inner reduction’s exit potential is the outer continuation’s entry potential. Lean’s `bind` connects the two computations, and `SoundCert.bind` connects their proofs. The masking certificate preserves the inner round’s soundness error. To establish zero knowledge, the outer protocol supplies a simulator for the verifier’s whole view, including the masked messages, commitments, and openings. [Interactions](Drift/Core/Interact.lean) · [Certificate composition](Drift/Core/SoundSpec.lean) · [Additive masking](Drift/Core/OtpMask.lean) · [Zero-knowledge simulation](Drift/LinearZK/MultiStage.lean)
+
+## From rounds to a verifier
+
+For Fiat–Shamir, the author specifies how messages enter a chained hash transcript and how challenges are read from it, then proves that this plan respects the round certificates. [Fiat–Shamir compilation](Drift/Core/Chained.lean)
+
+The resulting soundness theorem concerns the non-interactive verifier running against an adversary with access to the same random oracle. Its bound charges the number of fresh Fiat–Shamir queries times a certified rate, with separate terms for hash collisions and related bad events. Repeating a query returns its recorded answer. The bound applies even when the prover uses those answers to decide what to try next and when to stop. [Adaptive drift bounds](Drift/Core/Drift.lean) · [Verifier security definitions](Drift/Core/Spec/Protocol.lean)
+
+Drift also includes agreement and sampling bounds for error-correcting codes, simulation arguments for zero knowledge, and security games for digital signatures. [Coding](Drift/Coding.lean) · [Zero knowledge](Drift/LinearZK.lean) · [Signatures](Drift/Core/Spec/Signature.lean)
 
 ## Build
 
-Run `lake build` to check the framework and the reduction rendering library. Ironwood and Signature run their own protocol tests and kernel axiom audits against the pinned framework.
+Run `lake build` from the repository root. Use `import Drift` in a dependent Lean project.

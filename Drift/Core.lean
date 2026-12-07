@@ -17,6 +17,6 @@ import Drift.Core.MerkleHiding
 import Drift.Core.Signature
 import Drift.Core.Audit
 
-/-! # Drift.Core (v3) — Functional Effect-Tree Random-Oracle Reduction Engine
+/-! # Drift.Core — Functional Effect-Tree Random-Oracle Reduction Engine
 
 Top-level import barrel for `DriftCore`. -/

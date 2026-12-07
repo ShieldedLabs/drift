@@ -4,7 +4,7 @@ import Drift.Core.Chained
 import Drift.Render.IR
 
 /-!
-# Drift v3 Expression Normalization & Mathematical Pretty-Printing (`Drift.Render.Normalize`)
+# Drift Expression Normalization & Mathematical Pretty-Printing (`Drift.Render.Normalize`)
 
 Transforms elaborated Lean 4 `Expr` terms from `Interact`, `SoundCert`, `MaskPlan`, and `MaskCert`
 into clean, paper-readable mathematical strings:

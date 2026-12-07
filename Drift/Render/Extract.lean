@@ -4,7 +4,7 @@ import Drift.Core.Chained
 import Drift.Render.Normalize
 
 /-!
-# Compositional AST Extractor for Drift v3 Reductions (`Drift.Render.Extract`)
+# Compositional AST Extractor for Drift Reductions (`Drift.Render.Extract`)
 
 Walks elaborated Lean 4 `SoundCert`, `MaskCert`, `Interact`, and `MaskPlan` terms in `MetaM`,
 preserving their higher-order composition hierarchy (`bind`, `loop`, `dloop`, `zeroWhen`,

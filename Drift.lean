@@ -2,9 +2,9 @@ import Drift.Core
 import Drift.Coding
 import Drift.LinearZK
 
-/-! # Drift (v2) — Lean 4 Random-Oracle & Proximity-Proof Security Framework
+/-! # Drift — Lean 4 Random-Oracle & Proximity-Proof Security Framework
 
-Umbrella module re-exporting all three layers of Drift v2:
+Umbrella module re-exporting all three layers of Drift:
 - `Drift.Core`: Trusted `Spec` boundary (`ROM`, `Protocol`, `Merkle`, `ZK`), supermartingale drift
   & sequential order engine, adaptive Merkle & overlap-capable chained Fiat–Shamir soundness,
   deduplicated bottom-up multiproofs, and programmable ROM zero-knowledge simulation.

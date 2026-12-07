@@ -1,9 +1,9 @@
 import Lean
 
 /-!
-# Drift v3 Human Rendering Intermediate Representation (`Drift.Render.IR`)
+# Drift Human Rendering Intermediate Representation (`Drift.Render.IR`)
 
-Flat, composition-preserving intermediate representation for Drift v3 interactive oracle
+Flat, composition-preserving intermediate representation for Drift interactive oracle
 reductions (`Interact`, `SoundCert`) and white-box OTP-masked algebraic reductions
 (`MaskPlan`, `MaskCert`).
 
@@ -30,7 +30,7 @@ structure NotationEntry where
   defn : String
   deriving Repr, Inhabited, ToJson, FromJson, ToExpr
 
-/-- Human-readable view of a Drift v3 Hoare potential `Pot Base` or `AlgPot Ctx`. -/
+/-- Human-readable view of a Drift Hoare potential `Pot Base` or `AlgPot Ctx`. -/
 structure PotView where
   kind : String -- "zero" | "accept" | "bool" | "score" | "gated" | "or_bool"
   headline : String
@@ -40,7 +40,7 @@ structure PotView where
   gateNote : Option String := none
   deriving Repr, Inhabited, ToJson, FromJson, ToExpr
 
-/-- Primitive protocol action inside a Drift v3 reduction (`Interact` or `MaskPlan`). -/
+/-- Primitive protocol action inside a Drift reduction (`Interact` or `MaskPlan`). -/
 structure AtomicStep where
   index : Nat
   kind : String -- "round" | "draw" | "absorb" | "guard" | "untracked" | "ret"
@@ -68,7 +68,7 @@ inductive FlowItem where
       (postPot : Option PotView := none) (postRoots : Option String := none)
   deriving Repr, Inhabited, ToJson, FromJson, ToExpr
 
-/-- A reduction or composed sub-reduction node in the Drift v3 hierarchy. -/
+/-- A reduction or composed sub-reduction node in the Drift hierarchy. -/
 structure ComponentView where
   id : String
   parentId : Option String := none

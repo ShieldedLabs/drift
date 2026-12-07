@@ -5,8 +5,8 @@ import Drift.Render.Markdown
 import Drift.Render.Html
 
 /-!
-# Drift v3 Human Rendering Tools (`Drift.Render`)
+# Drift Human Rendering Tools (`Drift.Render`)
 
-Umbrella module re-exporting the Drift v3 `MetaM` reduction AST extractor (`SoundCert`,
+Umbrella module re-exporting the Drift `MetaM` reduction AST extractor (`SoundCert`,
 `MaskCert`), expression normalizer, Markdown formatter, and HTML webpage generator.
 -/

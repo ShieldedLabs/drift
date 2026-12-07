@@ -9,7 +9,7 @@ import Drift.Core.Sim
 import Drift.Core.MerkleHiding
 import Drift.Core.Signature
 
-/-! # Drift.Core (v3) Audit Surface
+/-! # Drift.Core Audit Surface
 
 Curated registry of the headline definitions and theorems of `Drift.Core`
 (referenced directly by `Tests/CheckAxioms.lean` to enforce zero `sorryAx`

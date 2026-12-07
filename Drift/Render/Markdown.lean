@@ -1,7 +1,7 @@
 import Drift.Render.IR
 
 /-!
-# Clean Markdown Renderer for Drift v3 Reductions (`Drift.Render.Markdown`)
+# Clean Markdown Renderer for Drift Reductions (`Drift.Render.Markdown`)
 
 Deterministically formats any `ReductionDoc` (and its zoomable `ComponentView` hierarchy)
 as crisp, human-readable GitHub-Flavored Markdown.
