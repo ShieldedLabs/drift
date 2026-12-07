@@ -1,0 +1,33 @@
+name = "drift"
+version = "0.1.0"
+defaultTargets = ["Drift", "DriftRender"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "DriftCore"
+roots = ["Drift.Core"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "DriftCoding"
+roots = ["Drift.Coding"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "DriftLinearZK"
+roots = ["Drift.LinearZK"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "Drift"
+roots = ["Drift"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "DriftRender"
+roots = ["Drift.Render"]
+allowNonModules = true
