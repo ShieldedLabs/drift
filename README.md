@@ -1,4 +1,29 @@
-# Drift
+# DriftLab
+
+This branch adds a Lean framework for composing knowledge-soundness proofs against adaptive oracle queries. A reduction carries a public claim forward and extracts a witness backwards. Its soundness bound is the expected change in one scalar potential. Composition adds costs on a shared log, including abandoned attempts and verifier queries.
+
+## Start here
+
+Use Lean 4.36.0 and Mathlib 4.36.0. The Lake dependency name is `drift`. Pin a commit from the `codex/driftlab` branch for reproducible builds.
+
+```sh
+lake exe cache get
+lake --wfail build DriftLab DriftLabExamples DriftLabExperiments
+```
+
+Use `import DriftLab` for the [core definitions](library/Core.lean), [composition theorems](library/Theorems.lean) and [transcripts](library/Transcript.lean). The protocol modules are separate imports. The [review guide](REVIEW.md) lists the assumptions and proof entry points.
+
+| Lean import | What to review |
+| --- | --- |
+| `examples.Proofs.Inner` | [Binary R1CS, copy checks, sumcheck and the Frobenius switch](examples/Inner.md). The reduction ends at one packed linear claim under ideal binding. |
+| `experiments.FourRecovery` | [Four-fold outer stage](experiments/FourFolds.lean) with inherited anchors, fresh OOD evaluations and disclosure. Knowledge soundness assumes a fixed received word and coding bounds. |
+| `experiments.FourLimits` | [Counterexamples](experiments/FourLimits.lean) showing why a fixed batch can cancel a false equation and why agreement alone does not identify a unique witness. |
+
+The inner and outer results are separate. [The proposed link](REVIEW.md#weight-choices-and-the-boundary-with-the-inner-proof) would bind the anchor replies before the inner challenges. End-to-end commitment binding, concrete encoding bounds and correspondence with a deployed verifier remain open.
+
+## Existing Drift modules
+
+The original framework remains available under `import Drift`. DriftLab has its own definitions and proof interface. The following description applies to the original framework.
 
 Drift is a Lean library for proving the security of cryptographic protocols. When a hash takes the place of a verifier’s random challenge, a prover can try many messages, examine the challenge each would produce, and publish only its favorite transcript. How much does one more try buy?
 
