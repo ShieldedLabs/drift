@@ -1,6 +1,6 @@
 module
 
-public import library.Lemmas
+public import library.Invocation
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.List.Induction
 import Mathlib.Algebra.Order.BigOperators.Expect
@@ -126,42 +126,11 @@ theorem Algo.allEntries (p : Algo O X) (ok : Entry O → Prop) [DecidablePred ok
     linarith
   simpa [φ, Log.weightedCount, Algo.prob] using driftBound drift p
 
-/-- The intermediate potential cancels on each replay, before taking expectations. -/
+/-- Sequential composition is the tail case of the invocation rule. -/
 theorem Sound.compose (r : Sound R f) (s : Sound S g) :
     Sound (R.compose S) (fun l => f l + g l) := by
-  intro adv choose
-  let p : Algo O (A.Public × M × N × B.Public × C.Public) :=
-    adv.bind fun (x,m,n) => (R.reduce x m).bind fun y =>
-      (S.reduce y n).bind fun z => .done (x,m,n,y,z)
-  have run : (R.compose S).run adv =
-      p.bind (fun (x,m,n,_,z) => .done (x,(m,n),z)) := by
-    simp only [p, Reduction.run, Reduction.compose, Algo.bind_assoc, Algo.bind]
-  have valid : ∀ l x m n y z, p.replay l = some (x,m,n,y,z) →
-      (R.reduce x m).replay l = some y ∧ (S.reduce y n).replay l = some z := by
-    intro l x m n y z h
-    simp [p, Algo.replay_bind, Algo.replay, Option.bind_eq_some_iff, Prod.exists] at h
-    exact h.2
-  let c : Log O → A.Public × M × N × B.Public × C.Public → Option C.Witness :=
-    fun l (x,m,n,_,z) => choose l x (m,n) z
-  let b := fun l v => (c l v).bind fun w =>
-    let (_,_,n,y,_) := v
-    S.extract l y n w
-  have left := r.inContext p (fun (x,m,_,y,_) => (x,m,y)) b
-    (fun l v h => (valid _ _ _ _ _ _ h).1)
-  have right := s.inContext p (fun (_,_,n,y,z) => (y,n,z)) c
-    (fun l v h => (valid _ _ _ _ _ _ h).2)
-  rw [Reduction.drift, run]
-  have h := add_le_add left right
-  rw [← Algo.expect_add, ← Algo.expect_add] at h
-  refine le_trans (le_of_eq (Algo.expect_bind_of_replay _ _ _ _ _ ?_)) (h.trans_eq ?_)
-  · rintro l ⟨x,m,n,y,z⟩ hv
-    have h1 := (valid _ _ _ _ _ _ hv).1
-    simp only [Reduction.compose, Algo.expect, b, c, h1, bind, Option.bind_some, Option.bind_assoc]
-    rw [add_comm, sub_add_sub_cancel]
-  · symm
-    apply Algo.expect_bind_of_replay
-    intros
-    rfl
+  rw [Reduction.compose_eq_invoke]
+  exact Scope.sound (Scope.tail_bounds r S) s
 
 /-- For linear bounds, composition adds rates separately for each key. -/
 theorem Sound.composeRates {fee : Q → ℝ}
@@ -226,22 +195,6 @@ theorem Sound.knowledge {Y W W' U V : Type} {P : X → W → Prop} {T : Y → Pr
   rintro l ⟨x,m,y⟩
   specialize recover l x m
   split_ifs <;> grind
-
-/-- Compare payoffs just on executions reachable by the given algorithm. -/
-theorem Algo.expect_le_of_replay (p : Algo O X) {a b : Log O → X → ℝ}
-    (h : ∀ l x, p.replay l = some x → a l x ≤ b l x) :
-    p.expect [] a ≤ p.expect [] b := by
-  have same : p.bind Algo.done = p := by
-    clear h
-    induction p with
-    | done => rfl
-    | query q k ih => simp only [Algo.bind, ih]
-  have eq := Algo.expect_bind_of_replay p Algo.done [] a
-    (fun l x => min (a l x) (b l x)) (by
-      intro l x ok
-      exact (min_eq_left (h l x ok)).symm)
-  rw [same] at eq
-  exact (le_of_eq eq).trans (Algo.expect_mono _ _ _ _ (fun _ _ => min_le_right _ _))
 
 theorem Algo.prob_le_of_replay (p : Algo O X) {a b : Log O → X → Prop}
     (h : ∀ l x, p.replay l = some x → a l x → b l x) :

@@ -11,6 +11,11 @@ open scoped BigOperators
 
 variable {Q : Type} {O : Q → Type} {X Y : Type}
 
+theorem Algo.bind_done (p : Algo O X) : p.bind Algo.done = p := by
+  induction p with
+  | done => rfl
+  | query q k ih => simp only [Algo.bind, ih]
+
 theorem Algo.bind_assoc {Z : Type} (p : Algo O X) (f : X → Algo O Y) (g : Y → Algo O Z) :
     (p.bind f).bind g = p.bind fun x => (f x).bind g := by
   induction p with
@@ -185,5 +190,16 @@ theorem Sound.inContext (c : Sound R f) (p : Algo O X)
   refine (le_of_eq (e _ _ ?_).symm).trans (u.trans (le_of_eq (e _ _ ?_)))
   · intro l v hv; simp only [hv, Option.bind_some]
   · intros; rfl
+
+/-- Compare payoffs just on executions reachable by the given algorithm. -/
+theorem Algo.expect_le_of_replay (p : Algo O X) {a b : Log O → X → ℝ}
+    (h : ∀ l x, p.replay l = some x → a l x ≤ b l x) :
+    p.expect [] a ≤ p.expect [] b := by
+  have eq := Algo.expect_bind_of_replay p Algo.done [] a
+    (fun l x => min (a l x) (b l x)) (by
+      intro l x ok
+      exact (min_eq_left (h l x ok)).symm)
+  rw [Algo.bind_done] at eq
+  exact (le_of_eq eq).trans (Algo.expect_mono _ _ _ _ (fun _ _ => min_le_right _ _))
 
 end DriftLab
