@@ -132,7 +132,6 @@ theorem linear_merkle_hiding {O : Oracles} {Digest Payload R : Type}
     [AddCommGroup R] [Module F R] [AddCommGroup Payload] [Module F Payload]
     {d : ℕ} {H : DigestHash O Digest} {digestDraw : Draw Digest}
     (T : TreeSpec H (BitPath d × Payload)) (huni : UniformHash H digestDraw)
-    {hMax : ℕ} (hHash : ∀ i, H.IsHash i → ∀ k, (H.refs i k).card ≤ hMax)
     (hsep : ∀ v hL hR,
       (⟨T.leafIdx, T.encodeLeaf v⟩ : Oracles.Key O) ≠ ⟨T.nodeIdx, T.encodeNode (hL, hR)⟩)
     (c : R) (V : Submodule F R) [Fintype V]
@@ -148,12 +147,13 @@ theorem linear_merkle_hiding {O : Oracles} {Digest Payload R : Type}
           ℓ₀ (fun _ b => b = true)) -
       evalProb (simCommitTree T digestDraw d S (fun p => (p, base p + E p c)) >>= D)
         ℓ₀ (fun _ b => b = true)| ≤
-      treeHidingErr H hMax d +
-      totalWork (merkleWorkRate T d (1 / (Fintype.card F : ℝ))) ℓ₀ +
-      postWorkFrom (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
+      0 +
+      totalWork (merkleWorkRate T (1 / (Fintype.card F : ℝ))) ℓ₀ +
+      postWorkFrom (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
         (SimAlgo.ofPAlgo (simCommitTree T digestDraw d S (fun p => (p, base p + E p c))))
         ℓ₀ D := by
-  refine merkle_commit_hiding T huni hHash hsep (uniformCoset c V) d S
+  rw [zero_add]
+  refine merkle_commit_hiding T huni hsep (uniformCoset c V) d S
     (fun r p => (p, base p + E p r)) (fun p => (p, base p + E p c))
     ?_ ?_ (1 / (Fintype.card F : ℝ))
     (positionIndexed_leaf_guessing_le T c V S base E hne) ℓ₀ D
@@ -215,13 +215,12 @@ structure IsZK (P : LinearMerkleProtocol F R Tr T (W := W))
 theorem zeroKnowledgeFrom (P : LinearMerkleProtocol F R Tr T (W := W))
     {Rel : (x : X) → W x → Prop} (hzk : P.IsZK Rel)
     {digestDraw : Draw Digest} (huni : UniformHash H digestDraw)
-    {hMax : ℕ} (hHash : ∀ i, H.IsHash i → ∀ k, (H.refs i k).card ≤ hMax)
     (hsep : ∀ v hL hR,
       (⟨T.leafIdx, T.encodeLeaf v⟩ : Oracles.Key O) ≠ ⟨T.nodeIdx, T.encodeNode (hL, hR)⟩) :
     ZeroKnowledgeFrom Rel P.prove (P.sim digestDraw)
-      (treeHidingErr H hMax d)
-      (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
-      (merkleWorkRate T d (1 / (Fintype.card F : ℝ))) := by
+      0
+      (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
+      (merkleWorkRate T (1 / (Fintype.card F : ℝ))) := by
   intro x w hR ℓ₀ _hnd D
   let _ : Fintype (LinearMap.ker (P.L_tr x) : Submodule F R) := inferInstance
   have hreal : evalProb (P.prove x w >>= D) ℓ₀ (fun _ b => b = true) =
@@ -253,10 +252,10 @@ theorem zeroKnowledgeFrom (P : LinearMerkleProtocol F R Tr T (W := W))
     simp only [SimAlgo.draw, evalSimMean.bind_eq, evalSimMean, evalSimMean.ofPAlgo_eq,
       Pure.pure, evalProb_bind]
     rfl
-  have hpost : postWorkFrom (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
+  have hpost : postWorkFrom (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
         (P.sim digestDraw x) ℓ₀ D =
       (Draw.uniform Tr).mean (fun tr =>
-        postWorkFrom (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
+        postWorkFrom (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
           (SimAlgo.ofPAlgo (simCommitTree T digestDraw d (P.S x tr)
             (fun p => (p, P.simOpen x tr p))))
           ℓ₀ (fun res => D (tr, res))) := by
@@ -275,9 +274,9 @@ theorem zeroKnowledgeFrom (P : LinearMerkleProtocol F R Tr T (W := W))
               fun res => D (tr, res))
             ℓ₀ (fun _ b => b = true)|)
       ≤ (Draw.uniform Tr).mean (fun tr =>
-          treeHidingErr H hMax d +
-          totalWork (merkleWorkRate T d (1 / (Fintype.card F : ℝ))) ℓ₀ +
-          postWorkFrom (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
+          0 +
+          totalWork (merkleWorkRate T (1 / (Fintype.card F : ℝ))) ℓ₀ +
+          postWorkFrom (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
             (SimAlgo.ofPAlgo (simCommitTree T digestDraw d (P.S x tr)
               (fun p => (p, P.simOpen x tr p))))
             ℓ₀ (fun res => D (tr, res))) := by
@@ -295,7 +294,8 @@ theorem zeroKnowledgeFrom (P : LinearMerkleProtocol F R Tr T (W := W))
           have hdet := hzk.opened_determined x w hR (c + v) p (by rwa [htr_r])
           rw [htr_r] at hdet
           exact Prod.ext rfl hdet
-        exact merkle_commit_hiding T huni hHash hsep
+        rw [zero_add]
+        exact merkle_commit_hiding T huni hsep
           (uniformCoset c (LinearMap.ker (P.L_tr x))) d (P.S x tr)
           (fun r p => (p, P.base x w p + P.E x p r))
           (fun p => (p, P.simOpen x tr p))
@@ -305,23 +305,22 @@ theorem zeroKnowledgeFrom (P : LinearMerkleProtocol F R Tr T (W := W))
           (positionIndexed_leaf_guessing_le T c (LinearMap.ker (P.L_tr x)) (P.S x tr)
             (P.base x w) (P.E x) (hzk.unopened_nonvanishing x tr))
           ℓ₀ (fun res => D (tr, res))
-    _ = treeHidingErr H hMax d +
-        totalWork (merkleWorkRate T d (1 / (Fintype.card F : ℝ))) ℓ₀ +
-        postWorkFrom (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
+    _ = 0 +
+        totalWork (merkleWorkRate T (1 / (Fintype.card F : ℝ))) ℓ₀ +
+        postWorkFrom (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
           (P.sim digestDraw x) ℓ₀ D := by
         rw [Draw.mean_add, Draw.mean_add, Draw.mean_const, Draw.mean_const, ← hpost]
 
 theorem zeroKnowledge (P : LinearMerkleProtocol F R Tr T (W := W))
     {Rel : (x : X) → W x → Prop} (hzk : P.IsZK Rel)
     {digestDraw : Draw Digest} (huni : UniformHash H digestDraw)
-    {hMax : ℕ} (hHash : ∀ i, H.IsHash i → ∀ k, (H.refs i k).card ≤ hMax)
     (hsep : ∀ v hL hR,
       (⟨T.leafIdx, T.encodeLeaf v⟩ : Oracles.Key O) ≠ ⟨T.nodeIdx, T.encodeNode (hL, hR)⟩) :
     ZeroKnowledge Rel P.prove (P.sim digestDraw)
-      (treeHidingErr H hMax d)
-      (merkleWorkRate T d (1 / (Fintype.card F : ℝ)))
-      (merkleWorkRate T d (1 / (Fintype.card F : ℝ))) :=
-  zeroKnowledge_of_zeroKnowledgeFrom (P.zeroKnowledgeFrom hzk huni hHash hsep)
+      0
+      (merkleWorkRate T (1 / (Fintype.card F : ℝ)))
+      (merkleWorkRate T (1 / (Fintype.card F : ℝ))) :=
+  zeroKnowledge_of_zeroKnowledgeFrom (P.zeroKnowledgeFrom hzk huni hsep)
 
 end LinearMerkleProtocol
 
