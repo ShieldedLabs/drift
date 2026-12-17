@@ -931,36 +931,6 @@ def sim (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X W
 
 /-! ## 5. Exact Statistical Error & Work Rates -/
 
-def sumNodesFrom (depth : Fin (s + 1) → ℕ) (j : ℕ) (_hj : j ≤ s + 1) : ℕ :=
-  if h : j < s + 1 then (2 ^ depth ⟨j, h⟩ - 1) + sumNodesFrom depth (j + 1) h else 0
-termination_by (s + 1) - j
-
-def stageChainStatErr (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
-    (j : ℕ) (_hj : j ≤ s + 1) : ℝ :=
-  if h : j < s + 1 then
-    let H := chainedMerkleHash Digest depth Payload Block SQ
-    let d := depth ⟨j, h⟩
-    (3 * treeCleanErr H 2 d + hop1Err H 2 d) +
-    3 * ((2 ^ d - 1 : ℕ) : ℝ) * (sumNodesFrom depth (j + 1) h : ℝ) * H.pMax +
-    spec.stageChainStatErr (j + 1) h
-  else 0
-termination_by (s + 1) - j
-
-private theorem stageChainStatErr_nonneg
-    (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
-    (j : ℕ) (hj : j ≤ s + 1) : 0 ≤ spec.stageChainStatErr j hj := by
-  unfold stageChainStatErr
-  split_ifs with h
-  · let H := chainedMerkleHash Digest depth Payload Block SQ
-    have h1 := treeCleanErr_nonneg H 2 (depth ⟨j, h⟩)
-    have h2 := hop1Err_nonneg H 2 (depth ⟨j, h⟩)
-    have h3 : 0 ≤ 3 * ((2 ^ depth ⟨j, h⟩ - 1 : ℕ) : ℝ) * (sumNodesFrom depth (j + 1) h : ℝ) * H.pMax :=
-      mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (Nat.cast_nonneg _)) H.pMax_nonneg
-    have h4 := spec.stageChainStatErr_nonneg (j + 1) h
-    linarith
-  · exact le_rfl
-termination_by (s + 1) - j
-
 /-- Step-wise chained `.fs` collision + PoW exhaustion error starting at `fsStates` bound `k`. -/
 def stageStepErr (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
     (j : Fin (s + 1)) (m : ℕ) (_hm : m ≤ K j) (k : ℕ) : ℝ :=
@@ -1063,63 +1033,36 @@ termination_by (s + 1) - j
 
 /-- Pre-proof per-query work rate on `MultiStageChainedOracles`:
 - `.base .leaf`: exact **`1 / |F|`** (across ALL `s + 1` stages, zero `2^d` factor, zero `(s + 1)` factor!),
-- `.base .node`: `((2^{d_0} - 1) + ∑_j (2^{d_j} - 1)) / |Digest|`,
+- `.base .node`: stage-zero root avoidance only,
 - `.fs`: `1 / |Digest| + ∑_t pNext_t` (independent of PoW nonce budget `B`!). -/
 def εPre (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W)) :
     RealIdx BinaryIdx → ℝ
   | .base .leaf => 1 / (Fintype.card F : ℝ)
   | .base .node =>
-      (((2 ^ depth ⟨0, Nat.zero_lt_succ s⟩ - 1 : ℕ) : ℝ) +
-       (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ)) / (Fintype.card Digest : ℝ)
+      ((2 ^ depth ⟨0, Nat.zero_lt_succ s⟩ - 1 : ℕ) : ℝ) / (Fintype.card Digest : ℝ)
+
   | .fs => 1 / (Fintype.card Digest : ℝ) + spec.stagesPNextSum 0 (Nat.zero_le _)
 
 /-- Post-proof per-query work rate on `MultiStageChainedOracles`:
 - `.base .leaf`: exact **`1 / |F|`**,
-- `.base .node`: `(∑_j (2^{d_j} - 1)) / |Digest|`,
+- `.base .node`: zero,
 - `.fs`: **`0`**! -/
 def εPost (_spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W)) :
     RealIdx BinaryIdx → ℝ
   | .base .leaf => 1 / (Fintype.card F : ℝ)
-  | .base .node => (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) / (Fintype.card Digest : ℝ)
+  | .base .node => 0
   | .fs => 0
 
 /-- Total statistical error (bad-tape error + stage-0 clean error + chained step collision & PoW
-exhaustion error + multi-stage Merkle hiding error). -/
+exhaustion error). -/
 def εStat (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
     (εBadTape : ℝ) : ℝ :=
   εBadTape +
   2 * treeCleanErr (chainedMerkleHash Digest depth Payload Block SQ) 2
     (depth ⟨0, Nat.zero_lt_succ s⟩) +
-  spec.stagesStepErr 0 (Nat.zero_le _) 0 +
-  spec.stageChainStatErr 0 (Nat.zero_le _)
+  spec.stagesStepErr 0 (Nat.zero_le _) 0
 
 /-! ## 6. Key-Disjoint `MerkleChain` Properties & Single-Step Chained Hybrid Lemma -/
-
-private theorem stagesMerkleChain_totalNodes
-    (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
-    (x : X) (w : W x) (r : R) (tr : Tr) (ρ : Tape s K Out) (blkOf)
-    (j : ℕ) (hj : j ≤ s + 1) :
-    (spec.stagesMerkleChain x w r tr ρ blkOf j hj).totalNodes = sumNodesFrom depth j hj := by
-  unfold stagesMerkleChain sumNodesFrom
-  split_ifs with h
-  · simp only [MerkleChain.totalNodes, spec.stagesMerkleChain_totalNodes x w r tr ρ blkOf (j + 1) h]
-  · rfl
-termination_by (s + 1) - j
-
-private theorem stagesMerkleChain_chainStatErr
-    (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
-    (x : X) (w : W x) (r : R) (tr : Tr) (ρ : Tape s K Out) (blkOf)
-    (j : ℕ) (hj : j ≤ s + 1) :
-    (spec.stagesMerkleChain x w r tr ρ blkOf j hj).chainStatErr 2 = spec.stageChainStatErr j hj := by
-  unfold MerkleChain.chainStatErr stagesMerkleChain stageChainStatErr
-  split_ifs with h
-  · simp only [MerkleChain.chainHop1Err, MerkleChain.sumTreeCleanErr,
-      spec.stagesMerkleChain_totalNodes x w r tr ρ blkOf (j + 1) h]
-    have ih := spec.stagesMerkleChain_chainStatErr x w r tr ρ blkOf (j + 1) h
-    unfold MerkleChain.chainStatErr at ih
-    linarith
-  · simp [MerkleChain.chainHop1Err, MerkleChain.sumTreeCleanErr]
-termination_by (s + 1) - j
 
 private theorem stagesMerkleChain_allLeafKeys_stage
     (spec : FiberMultiStageSpec F Digest s depth Payload K Block SQ R Tr X WireSt (W := W))
@@ -2271,9 +2214,7 @@ theorem zeroKnowledgeFrom
   have hterm2 :
       |(Draw.uniform R).mean (fun r => if Disj0 r then spec.tapeDraw.mean (fun ρ => G1 ρ r) - Target r else 0)| ≤
       εBadTape +
-      spec.stageChainStatErr 0 (Nat.zero_le _) +
       (stageLeafCount (fun i => decide (1 ≤ i.val)) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) +
-      (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax +
       postWorkFrom spec.εPost (spec.sim x) ℓ₀ D := by
     have hcomm : (Draw.uniform R).mean (fun r => if Disj0 r then spec.tapeDraw.mean (fun ρ => G1 ρ r) - Target r else 0) =
         spec.tapeDraw.mean (fun ρ => (Draw.uniform R).mean (fun r => if Disj0 r then G1 ρ r - TargetAt ρ r else 0)) := by
@@ -2289,9 +2230,7 @@ theorem zeroKnowledgeFrom
           |(Draw.uniform R).mean (fun r => if Disj0 r then G1 ρ r - TargetAt ρ r else 0)|) ≤
         spec.tapeDraw.mean (fun ρ =>
           (Draw.uniform R).prob (fun r => ¬ spec.GoodRun x (spec.trOf x w ρ r) ρ) +
-          spec.stageChainStatErr 0 (Nat.zero_le _) +
           (stageLeafCount (fun i => decide (1 ≤ i.val)) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) +
-          (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax +
           (Draw.uniform Tr).mean fun tr =>
             evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest)
                 (spec.s₀, spec.initWire x, fun _ _ => none)) ℓ₀ fun ℓ₁ cst =>
@@ -2311,12 +2250,8 @@ theorem zeroKnowledgeFrom
         cases i with
         | base b => cases b <;> unfold εPost <;> positivity
         | fs => unfold εPost; exact le_rfl
-      have hstat_nn := spec.stageChainStatErr_nonneg 0 (Nat.zero_le _)
       have hleaf_nn : 0 ≤ (stageLeafCount (fun i => decide (1 ≤ i.val)) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) := by
         positivity
-      have hnode_nn : 0 ≤ (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) *
-          (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax :=
-        mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) H.pMax_nonneg
       let G1_tr : Tr → R → ℝ := fun tr r =>
         evalSimProb ((spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).toReal
             (spec.s₀, spec.initWire x, fun _ _ => none) >>= fun cst =>
@@ -2368,9 +2303,7 @@ theorem zeroKnowledgeFrom
         spec.disintegrate x w hRel ρ
           (fun tr r => if Disj0 r then G1_tr tr r - IdRhoTr ρ tr else 0) (fun _ => 0)
       have hgood_r : |(Draw.uniform R).mean g_good| ≤
-          spec.stageChainStatErr 0 (Nat.zero_le _) +
           (stageLeafCount (fun i => decide (1 ≤ i.val)) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) +
-          (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax +
           (Draw.uniform Tr).mean fun tr =>
             evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest)
                 (spec.s₀, spec.initWire x, fun _ _ => none)) ℓ₀ fun ℓ₁ cst =>
@@ -2385,9 +2318,7 @@ theorem zeroKnowledgeFrom
                    if Disj0 r then G1_tr tr r - IdRhoTr ρ tr else 0
                else 0|) ≤
             (Draw.uniform Tr).mean (fun tr =>
-              spec.stageChainStatErr 0 (Nat.zero_le _) +
               (stageLeafCount (fun i => decide (1 ≤ i.val)) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) +
-              (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax +
               evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest)
                   (spec.s₀, spec.initWire x, fun _ _ => none)) ℓ₀ fun ℓ₁ cst =>
                 evalMean (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun ℓ₂ _ =>
@@ -2402,31 +2333,24 @@ theorem zeroKnowledgeFrom
             have hcoset_pt :
                 (uniformCoset c V).mean (fun r => |if Disj0 r then G1_tr tr r - IdRhoTr ρ tr else 0|) ≤
                 (uniformCoset c V).mean (fun r =>
-                  spec.stageChainStatErr 0 (Nat.zero_le _) +
                   (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 1
                     (Nat.succ_le_of_lt (Nat.zero_lt_succ s))).leafHitCount ℓ₀ +
-                  (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax +
                   evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest) st₀) ℓ₀
                     fun ℓ₁ cst => evalMean (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun ℓ₂ _ =>
                       ((spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₂ -
-                       (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁) +
-                      ((Log.freshCount (O := spec.Oracle) (.base .node) ℓ₂ : ℝ) -
-                       (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₁ : ℝ)) *
-                        (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax) := by
+                       (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁)) := by
               refine (uniformCoset c V).mean_mono fun r hr => ?_
               rcases mem_uniformCoset_support hr with ⟨v, hv, rfl⟩
               have htr_r : spec.trOf x w ρ (c + v) = tr := spec.trOf_coset x w hRel ρ tr hGood v hv
               have hchain_valid := spec.stagesMerkleChain_valid hRel htr_r hGood 0 (Nat.zero_le _)
               have hsim_eq := spec.stagesMerkleChain_toSim_eq_simMerkleChain x w (c + v) tr ρ 0 (Nat.zero_le _) st₀
-              have hchain_stat := spec.stagesMerkleChain_chainStatErr x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)
-              have hchain_nodes := spec.stagesMerkleChain_totalNodes x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)
               by_cases hd : Disj0 (c + v)
               · simp only [hd, ↓reduceIte]
-                have hm := MerkleChain.merkle_chain_hiding_pointwise huni hHash
-                  (IsAuxIdx := IsChainedFS) (nodeIdx := .base .node) (by intro hc; cases hc)
+                have hm := MerkleChain.merkle_chain_hiding_pointwise huni
+                  (I := IsChainedFS) (nodeIdx := .base .node)
                   (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _))
                   hchain_valid st₀ ℓ₀ (fun cst => D (tr, cst.2.1, cst.2.2))
-                rw [hsim_eq, hchain_stat, hchain_nodes] at hm
+                rw [hsim_eq] at hm
                 have hhit0_zero :
                     (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₀ =
                     (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 1
@@ -2453,21 +2377,15 @@ theorem zeroKnowledgeFrom
                 have h2 : 0 ≤ evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest) st₀) ℓ₀
                     fun ℓ₁ cst => evalMean (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun ℓ₂ _ =>
                       ((spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₂ -
-                       (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁) +
-                      ((Log.freshCount (O := spec.Oracle) (.base .node) ℓ₂ : ℝ) -
-                       (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₁ : ℝ)) *
-                        (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax := by
+                       (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁) := by
                   refine (evalSimMean.const _ _ 0).symm.trans_le (evalSimMean.mono _ _ fun ℓ₁ cst =>
                     (evalMean.const _ _ 0).symm.trans_le (evalMean.mono_suffix (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun suf _ => ?_))
-                  rw [MerkleChain.leafHitCount_append _ ℓ₁ suf, Log.freshCount_append, Nat.cast_add]
-                  have h3 : 0 ≤ (Log.freshCount (O := spec.Oracle) (.base .node) suf : ℝ) *
-                      (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax :=
-                    mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)) H.pMax_nonneg
+                  rw [MerkleChain.leafHitCount_append _ ℓ₁ suf]
                   linarith [MerkleChain.leafHitCount_nonneg
                     (spec.stagesMerkleChain x w (c + v) tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)) suf]
                 linarith
             refine hcoset_pt.trans ?_
-            rw [Draw.mean_add, Draw.mean_add, Draw.mean_add, Draw.mean_const, Draw.mean_const]
+            rw [Draw.mean_add]
             have hpre_rest := spec.stagesMerkleChain_leafHitCount_coset_mean_le hRel tr hGood 1
               (Nat.succ_le_of_lt (Nat.zero_lt_succ s)) ℓ₀
             have hpost_push :
@@ -2475,10 +2393,7 @@ theorem zeroKnowledgeFrom
                   evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest) st₀) ℓ₀
                     fun ℓ₁ cst => evalMean (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun ℓ₂ _ =>
                       ((spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₂ -
-                       (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁) +
-                      ((Log.freshCount (O := spec.Oracle) (.base .node) ℓ₂ : ℝ) -
-                       (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₁ : ℝ)) *
-                        (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax) ≤
+                       (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁)) ≤
                 evalSimMean ((spec.simMerkleChain x tr ρ 0 (Nat.zero_le _)).toSim (Draw.uniform Digest) st₀) ℓ₀
                   fun ℓ₁ cst => evalMean (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun ℓ₂ _ =>
                     totalWork spec.εPost ℓ₂ - totalWork spec.εPost ℓ₁ := by
@@ -2486,53 +2401,33 @@ theorem zeroKnowledgeFrom
               refine evalSimMean.mono _ ℓ₀ fun ℓ₁ cst => ?_
               rw [draw_mean_evalMean_comm]
               refine evalMean.mono_suffix (D (tr, cst.2.1, cst.2.2)) ℓ₁ fun suf _ => ?_
-              have hsub : (uniformCoset c V).mean (fun r =>
-                    ((spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount (ℓ₁ ++ suf) -
-                     (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount ℓ₁) +
-                    ((Log.freshCount (O := spec.Oracle) (.base .node) (ℓ₁ ++ suf) : ℝ) -
-                     (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₁ : ℝ)) *
-                      (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax) =
-                  (uniformCoset c V).mean (fun r =>
-                    (spec.stagesMerkleChain x w r tr ρ (spec.blkSim x tr) 0 (Nat.zero_le _)).leafHitCount suf) +
-                  (Log.freshCount (O := spec.Oracle) (.base .node) suf : ℝ) *
-                    (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax := by
-                rw [Draw.mean_add, Draw.mean_const]
-                congr 1
-                · refine (uniformCoset c V).mean_congr fun r _ => ?_
-                  rw [MerkleChain.leafHitCount_append]; ring
-                · rw [Log.freshCount_append, Nat.cast_add]; ring
-              rw [hsub, totalWork_sub_append]
+              simp only [MerkleChain.leafHitCount_append, add_sub_cancel_left, totalWork_sub_append]
               have hpost_dec : totalWork spec.εPost suf =
                   (Log.freshCount (O := spec.Oracle) (.base .leaf) suf : ℝ) * (1 / (Fintype.card F : ℝ)) +
                   (Log.freshCount (O := spec.Oracle) (.base .node) suf : ℝ) *
-                    ((sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) / (Fintype.card Digest : ℝ)) +
+                    0 +
                   (Log.freshCount (O := spec.Oracle) .fs suf : ℝ) * 0 := by
                 have hfun : spec.εPost = (fun i : RealIdx BinaryIdx =>
                   match i with
                   | .base .leaf => 1 / (Fintype.card F : ℝ)
-                  | .base .node => (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) / (Fintype.card Digest : ℝ)
+                  | .base .node => 0
                   | .fs => 0) := by funext i; cases i with | base b => (cases b <;> rfl) | fs => rfl
                 rw [hfun]; exact spec.totalWork_realIdx_decomp _ _ _ suf
-              rw [hpost_dec, mul_zero, add_zero]
+              simp only [hpost_dec, mul_zero, add_zero]
               have hleaf_s := spec.stagesMerkleChain_leafHitCount_coset_mean_le hRel tr hGood 0 (Nat.zero_le _) suf
               have hall_true : (fun i : Fin (s + 1) => decide (0 ≤ i.val)) = (fun _ => true) :=
                 funext fun _ => decide_eq_true (Nat.zero_le _)
               rw [hall_true, stageLeafCount_all_eq_freshCount] at hleaf_s
-              have hnode_eq : (Log.freshCount (O := spec.Oracle) (.base .node) suf : ℝ) *
-                  (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax =
-                  (Log.freshCount (O := spec.Oracle) (.base .node) suf : ℝ) *
-                    ((sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) / (Fintype.card Digest : ℝ)) := by
-                dsimp only [H, chainedMerkleHash]; ring
               linarith
             linarith
           · simp only [hGood, ↓reduceIte, abs_zero]
             linarith [hpost_tr_nn tr]
         refine hper_tr.trans ?_
-        rw [Draw.mean_add, Draw.mean_add, Draw.mean_add, Draw.mean_const, Draw.mean_const, Draw.mean_const]
+        rw [Draw.mean_add, Draw.mean_const]
       linarith
     refine hper_rho.trans ?_
-    rw [Draw.mean_add, Draw.mean_add, Draw.mean_add, Draw.mean_add,
-        Draw.mean_const, Draw.mean_const, Draw.mean_const, ← hpost_eq]
+    rw [Draw.mean_add, Draw.mean_add, Draw.mean_const, ← hpost_eq]
+
     linarith [hbad x w hRel]
   -- Combine Term 1 + Term 2 into `εStat + totalWork εPre ℓ₀ + postWorkFrom εPost (sim x) ℓ₀ D`:
   rw [hreal_eq, hideal_eq, hsplit]
@@ -2548,22 +2443,21 @@ theorem zeroKnowledgeFrom
   have hpre_eq : totalWork spec.εPre ℓ₀ =
       (Log.freshCount (O := spec.Oracle) (.base .leaf) ℓ₀ : ℝ) * (1 / (Fintype.card F : ℝ)) +
       (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) *
-        ((((2 ^ depth j₀ - 1 : ℕ) : ℝ) + (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ)) / (Fintype.card Digest : ℝ)) +
+        ((((2 ^ depth j₀ - 1 : ℕ) : ℝ)) / (Fintype.card Digest : ℝ)) +
       (Log.freshCount (O := spec.Oracle) .fs ℓ₀ : ℝ) *
         (1 / (Fintype.card Digest : ℝ) + spec.stagesPNextSum 0 (Nat.zero_le _)) := by
     have hfun : spec.εPre = (fun i : RealIdx BinaryIdx =>
       match i with
       | .base .leaf => 1 / (Fintype.card F : ℝ)
       | .base .node =>
-          ((((2 ^ depth j₀ - 1 : ℕ) : ℝ) + (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ)) / (Fintype.card Digest : ℝ))
+          ((((2 ^ depth j₀ - 1 : ℕ) : ℝ)) / (Fintype.card Digest : ℝ))
       | .fs => 1 / (Fintype.card Digest : ℝ) + spec.stagesPNextSum 0 (Nat.zero_le _)) := by
       funext i; cases i with | base b => (cases b <;> rfl) | fs => rfl
     rw [hfun]; exact spec.totalWork_realIdx_decomp _ _ _ ℓ₀
   have hnode_eq :
-      (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * ((2 ^ depth j₀ - 1 : ℕ) : ℝ) * H.pMax +
-      (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ) * H.pMax =
+      (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) * ((2 ^ depth j₀ - 1 : ℕ) : ℝ) * H.pMax =
       (Log.freshCount (O := spec.Oracle) (.base .node) ℓ₀ : ℝ) *
-        ((((2 ^ depth j₀ - 1 : ℕ) : ℝ) + (sumNodesFrom depth 0 (Nat.zero_le _) : ℝ)) / (Fintype.card Digest : ℝ)) := by
+        ((((2 ^ depth j₀ - 1 : ℕ) : ℝ)) / (Fintype.card Digest : ℝ)) := by
     dsimp only [H, chainedMerkleHash]; ring
   have hpmax : H.pMax = 1 / (Fintype.card Digest : ℝ) := rfl
   unfold εStat
@@ -2571,7 +2465,7 @@ theorem zeroKnowledgeFrom
   change |(_ : ℝ) + _| ≤
     εBadTape + 2 * treeCleanErr H 2 (depth j₀) +
     spec.stagesStepErr 0 (Nat.zero_le _) 0 +
-    spec.stageChainStatErr 0 (Nat.zero_le _) + _ + _
+    _ + _
   linarith
 
 /-- **End-to-End Two-Phase Adaptive ROM Zero Knowledge on `Chained.realOracles` (`zeroKnowledge`):** -/
