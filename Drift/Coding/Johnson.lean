@@ -1,11 +1,11 @@
 import Drift.Coding.RS
-import Mathlib.Algebra.Order.Chebyshev
+import Drift.Coding.ListBounds
 import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Johnson List Size and Continuous Agreement-Mass Bounds
 
-Proves the tight Johnson list bound `L ≤ n (j - d) / (j² - n d)` and the continuous
+Imports the exact Johnson list bound from `Drift.Coding.ListBounds` and proves the continuous
 agreement-mass bound `∑ h, agreementValue f A (I h).card ≤ n (A - d) / (A² - n d)`
 for any code with pairwise intersection `≤ d` (in particular, interleaved Reed–Solomon
 codes on partial received words with `d = k - 1`), plus the exact level-wise identity
@@ -20,98 +20,6 @@ open scoped BigOperators Classical
 noncomputable section
 
 variable {D H : Type*} [Fintype D]
-
-/-- Cauchy–Schwarz second moment on agreement supports with pairwise intersection `≤ d`. -/
-theorem support_moment (L : Finset H) (I : H → Finset D) (d : ℕ)
-    (apart : ∀ h ∈ L, ∀ k ∈ L, h ≠ k → (I h ∩ I k).card ≤ d) :
-    let n : ℝ := Fintype.card D
-    let m : ℝ := L.card
-    let z := ∑ h ∈ L, ((I h).card : ℝ)
-    z ^ 2 ≤ n * z + n * d * m * (m - 1) := by
-  intro n m z
-  let v : D → H → ℝ := fun x h => if x ∈ I h then 1 else 0
-  let c : D → ℝ := fun x => ∑ h ∈ L, v x h
-  have total : ∑ x, c x = z := by
-    dsimp only [c, z]
-    rw [sum_comm]
-    apply sum_congr rfl; intro h _; simp [v]
-  have pair (h k : H) : ∑ x, v x h * v x k = ((I h ∩ I k).card : ℝ) := by
-    have eq (x : D) : v x h * v x k = if x ∈ I h ∩ I k then (1 : ℝ) else 0 := by
-      by_cases e : x ∈ I h <;> simp [v, e]
-    simp only [eq, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-    congr 2; ext x; simp
-  have diagonal (h : H) (hh : h ∈ L) :
-      (∑ k ∈ L, ((I h ∩ I k).card : ℝ)) ≤ ((I h).card : ℝ) + d * (m - 1) := by
-    rw [← sum_erase_add _ _ hh, inter_self]
-    have size : ((L.erase h).card : ℝ) = m - 1 := by
-      rw [card_erase_of_mem hh, Nat.cast_sub (card_pos.mpr ⟨h, hh⟩)]
-      simp [m]
-    have off : (∑ k ∈ L.erase h, ((I h ∩ I k).card : ℝ)) ≤ ∑ _k ∈ L.erase h, (d : ℝ) :=
-      sum_le_sum fun k hk => by
-        exact_mod_cast apart h hh k (mem_of_mem_erase hk) (ne_of_mem_erase hk).symm
-    simp only [sum_const, nsmul_eq_mul, size] at off
-    linarith
-  have sq : (∑ x, (c x) ^ 2) ≤ z + d * m * (m - 1) := by
-    calc
-      ∑ x, (c x) ^ 2
-          = ∑ h ∈ L, ∑ k ∈ L, ∑ x, v x h * v x k := by
-              simp only [c, pow_two, sum_mul, mul_sum]
-              rw [sum_comm]
-              apply sum_congr rfl; intro h _
-              rw [sum_comm]; simp only [mul_comm]
-      _ ≤ ∑ h ∈ L, (((I h).card : ℝ) + d * (m - 1)) := by
-              simp_rw [pair]; exact sum_le_sum diagonal
-      _ = z + d * m * (m - 1) := by simp [sum_add_distrib, z, m]; ring
-  have cs := sq_sum_le_card_mul_sum_sq (s := (univ : Finset D)) (f := c)
-  rw [total, card_univ] at cs
-  calc
-    z ^ 2 ≤ n * ∑ x, (c x) ^ 2 := cs
-    _ ≤ n * (z + d * m * (m - 1)) := mul_le_mul_of_nonneg_left sq (by positivity)
-    _ = n * z + n * d * m * (m - 1) := by ring
-
-private theorem truncated_moment (L : Finset H) (I : H → Finset D) (a : H → ℕ) (d : ℕ)
-    (bounded : ∀ h, a h ≤ (I h).card)
-    (apart : ∀ h ∈ L, ∀ k ∈ L, h ≠ k → (I h ∩ I k).card ≤ d) :
-    let n : ℝ := Fintype.card D
-    let m : ℝ := L.card
-    let z := ∑ h ∈ L, (a h : ℝ)
-    z ^ 2 ≤ n * z + n * d * m * (m - 1) := by
-  choose J sub size using fun h => exists_subset_card_eq (s := I h) (bounded h)
-  have moment := support_moment L J d fun h hh k hk ne =>
-    (card_le_card (inter_subset_inter (sub h) (sub k))).trans (apart h hh k hk ne)
-  simpa only [size] using moment
-
-/-- **Exact Johnson List Bound:** any code with pairwise intersection `≤ d` has list size
-at most `n (j - d) / (j² - n d)` at agreement threshold `j > √(n d)`. -/
-theorem johnson_list (L : Finset H) (I : H → Finset D) (j d : ℕ)
-    (close : ∀ h ∈ L, j ≤ (I h).card)
-    (apart : ∀ h ∈ L, ∀ k ∈ L, h ≠ k → (I h ∩ I k).card ≤ d)
-    (jle : j ≤ Fintype.card D)
-    (johnson : (Fintype.card D : ℝ) * d < (j : ℝ) ^ 2) :
-    (L.card : ℝ) ≤ (Fintype.card D : ℝ) * (j - d : ℝ) / ((j : ℝ) ^ 2 - (Fintype.card D : ℝ) * d) := by
-  let n : ℝ := Fintype.card D
-  let m : ℝ := L.card
-  let a := fun h => min j (I h).card
-  have raw := truncated_moment L I a d (fun h => min_le_right ..) apart
-  have hsum : (∑ h ∈ L, (a h : ℝ)) = m * j := by
-    rw [sum_congr rfl (g := fun _ => (j : ℝ)) (fun h hh => by simp [a, close h hh])]
-    simp [m]
-  dsimp only at raw
-  rw [hsum] at raw
-  by_cases hemp : L = ∅
-  · have jnon : (0 : ℝ) ≤ j := by positivity
-    have dsmall : (d : ℝ) ≤ j := by
-      by_contra! hd
-      nlinarith [mul_nonneg jnon (sub_nonneg.mpr (show (j : ℝ) ≤ Fintype.card D by exact_mod_cast jle)),
-        mul_nonneg (sub_nonneg.mpr hd.le) (show (0 : ℝ) ≤ Fintype.card D by positivity)]
-    simp only [hemp, card_empty, Nat.cast_zero]
-    exact div_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr dsmall)) (sub_pos.mpr johnson).le
-  · have hm : 0 < m := by
-      dsimp [m]; exact_mod_cast card_pos.mpr (nonempty_iff_ne_empty.mpr hemp)
-    apply (le_div_iff₀ (sub_pos.mpr johnson)).2
-    apply le_of_mul_le_mul_left _ hm
-    dsimp only [m] at *
-    nlinarith
 
 /-- Pure real-algebra core of the continuous Johnson agreement-mass bound:
 even when the list at floor `F ≥ √(nd)` is larger than the endpoint list at `A`,

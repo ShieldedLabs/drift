@@ -21,6 +21,13 @@ Use `import DriftLab` for the [core definitions](library/Core.lean), [compositio
 
 The inner and outer results are separate. [The proposed link](REVIEW.md#weight-choices-and-the-boundary-with-the-inner-proof) would bind the anchor replies before the inner challenges. End-to-end commitment binding, concrete encoding bounds and correspondence with a deployed verifier remain open.
 
+## Counting candidates
+
+Import [Drift.Coding.ListBounds](Drift/Coding/ListBounds.lean) for either counting argument. Give each candidate at least `j` agreeing positions, and prove that two candidates share fewer than `k` of them. Both theorems return the same `ListBound` statement.
+
+* `ListBound.johnson` uses the exact Johnson bound when `j² > n (k − 1)`.
+* `ListBound.packing` counts disjoint families of `k`-subsets and works beyond the Johnson radius.
+
 ## Existing Drift modules
 
 The original framework remains available under `import Drift`. DriftLab has its own definitions and proof interface. The following description applies to the original framework.
