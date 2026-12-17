@@ -2,22 +2,11 @@ import Drift.Core.Spec.ZK
 import Drift.Core.Oracle
 
 /-!
-# Programmable-ROM Simulators, Hidden-Log Erasure, and ZK Game Hopping (`Drift.Core.Sim`)
+# Programmable oracle simulation
 
-Unified foundation for programmable-ROM zero knowledge:
-1. **`SimAlgo` & `evalSimMean`:** `LawfulMonad`, linearity, monotonicity, `ofPAlgo` embedding,
-   Fubini (`draw_mean_evalSimMean_comm`, `evalMean_comm`), and `evalDraw`.
-2. **Identical-Until-Bad Hidden-Log Erasure & Commutation:**
-   `Log.AgreeOutside`, `hitCount`, `evalSimProb_sub_le_hitCount`, `evalProb_sub_le_hitCount`,
-   `hiddenLog_erasure_le`, `evalSimMean_commute_hidden`, `evalMean_commute_hidden`,
-   `evalProb_bind_decouple`, and `SimAlgo.OnlyIdx` zero-error commutation.
-3. **Fiat–Shamir Programming & Exact Zero-Error PoW Grinding Simulation:**
-   `evalSimProb_query_sub_sample_program_le`, `draw_key_mem_log_le`,
-   `fs_query_to_program_le`, `fs_query_to_program_indep_le`,
-   `grindRealFrom`, `grindSimFrom`, `grindReal_eq_grindSim_of_fresh`, and `grindReal_vs_grindSim_le`.
-4. **Composable `ZeroKnowledgeFrom` / `ZeroKnowledge` Combinators:**
-   `zeroKnowledge_of_zeroKnowledgeFrom`, `zeroKnowledgeFrom_trans`, `zeroKnowledge_trans`,
-   and `m`-proof hybrid composition `zeroKnowledgeFrom_batch`.
+Conditional expectations, adaptive hidden-key guessing, transcript
+programming, grinding and composition. See `Hidden` for replacement of
+private calls by samples, and `LeafTree` for the Merkle application.
 -/
 
 namespace Drift.Core
@@ -135,51 +124,9 @@ theorem lookup_append_of_not_mem {ℓ₁ ℓ₂ : Log O}
         simp [hx, ih hrest]
       · simp [hj, ih hrest]
 
-theorem lookup_snoc_append_ne (ℓ₁ ℓ₂ : Log O)
-    {i j : O.Idx} {x : O.In i} {k : O.In j} {y : O.Out i}
-    (hne : (⟨i, x⟩ : Oracles.Key O) ≠ ⟨j, k⟩) :
-    lookup (snoc ℓ₁ i x y ++ ℓ₂) j k = lookup (ℓ₁ ++ ℓ₂) j k := by
-  induction ℓ₁ with
-  | nil =>
-      simp only [snoc, List.nil_append, List.cons_append, lookup]
-      by_cases hij : i = j
-      · subst hij
-        have hx : x ≠ k := fun heq => hne (by subst heq; rfl)
-        simp [hx]
-      · simp [hij]
-  | cons e _ ih =>
-      rcases e with ⟨j', x', y'⟩
-      simp only [snoc, List.cons_append, lookup] at ih ⊢
-      split_ifs <;> [rfl; exact ih; exact ih]
-
-theorem agreeOutside_empty_append_right {ℓ₁ ℓ₂ : Log O}
-    (h : AgreeOutside ∅ ℓ₁ ℓ₂) (ℓ_suf : Log O) :
-    AgreeOutside ∅ (ℓ₁ ++ ℓ_suf) (ℓ₂ ++ ℓ_suf) := by
-  intro i x _
-  have heq := h i x (by simp)
-  cases h1 : lookup ℓ₁ i x with
-  | some _ =>
-      rw [lookup_append_of_some h1, lookup_append_of_some (heq.symm.trans h1)]
-  | none =>
-      have h2 : lookup ℓ₂ i x = none := heq.symm.trans h1
-      rw [lookup_append_of_not_mem ((lookup_eq_none_iff_not_mem_keys ℓ₁ i x).mp h1),
-          lookup_append_of_not_mem ((lookup_eq_none_iff_not_mem_keys ℓ₂ i x).mp h2)]
-
-theorem agreeOutside_empty_snoc_append {ℓ_a ℓ_b ℓ_hid : Log O}
-    (hcat : AgreeOutside ∅ ℓ_a (ℓ_b ++ ℓ_hid))
-    {i : O.Idx} {x : O.In i} (hlook_a : lookup ℓ_a i x = none)
-    (hlook_b : lookup ℓ_b i x = none) (y : O.Out i) :
-    AgreeOutside ∅ (snoc ℓ_a i x y) (snoc ℓ_b i x y ++ ℓ_hid) := by
-  intro j k _
-  by_cases heq : (⟨i, x⟩ : Oracles.Key O) = ⟨j, k⟩
-  · cases heq
-    rw [lookup_snoc_of_none y hlook_a, lookup_append_of_some (lookup_snoc_of_none y hlook_b)]
-  · rw [lookup_snoc_ne heq, lookup_snoc_append_ne ℓ_b ℓ_hid heq]
-    exact hcat j k (by simp)
-
 end Log
 
-/-! ## 2. `evalSimMean` / `evalSimProb`, Fubini, and `evalDraw` -/
+/-! ## 2. `evalSimMean` / `evalSimProb` and Fubini -/
 
 noncomputable section
 
@@ -462,60 +409,11 @@ theorem draw_mean_evalMean_comm {O : Oracles} {Ω α : Type}
       evalMean p ℓ (fun ℓ' a => d.mean (fun u => f u ℓ' a)) := by
   simpa only [evalSimMean.ofPAlgo_eq] using draw_mean_evalSimMean_comm d (SimAlgo.ofPAlgo p) ℓ f
 
-/-- Fubini theorem between two independent `PAlgo` executions. -/
-theorem evalMean_comm {O : Oracles} {α β : Type}
-    (p : PAlgo O α) (ℓ₁ : Log O) (q : PAlgo O β) (ℓ₂ : Log O)
-    (f : Log O → α → Log O → β → ℝ) :
-    evalMean p ℓ₁ (fun ℓ₁' a => evalMean q ℓ₂ (fun ℓ₂' b => f ℓ₁' a ℓ₂' b)) =
-      evalMean q ℓ₂ (fun ℓ₂' b => evalMean p ℓ₁ (fun ℓ₁' a => f ℓ₁' a ℓ₂' b)) := by
-  induction p generalizing ℓ₁ with
-  | pure _ => rfl
-  | sample d _ ih =>
-      simp only [evalMean]
-      rw [d.mean_congr (fun c _ => ih c ℓ₁), draw_mean_evalMean_comm]
-  | query i x _ ih =>
-      simp only [evalMean]
-      cases Log.lookup ℓ₁ i x with
-      | some y => exact ih y ℓ₁
-      | none =>
-          rw [(O.dist i x).mean_congr (fun y _ => ih y _), draw_mean_evalMean_comm]
-
-/-- Exact joint distribution `(ℓ', a)` produced by running `p : PAlgo O α` from log `ℓ`. -/
-def evalDraw {O : Oracles} {α : Type} : PAlgo O α → Log O → Draw (Log O × α)
-  | .pure a, ℓ => Draw.pure (ℓ, a)
-  | .sample d k, ℓ => d.bind (fun b => evalDraw (k b) ℓ)
-  | .query i x k, ℓ =>
-      match Log.lookup ℓ i x with
-      | some y => evalDraw (k y) ℓ
-      | none => (O.dist i x).bind (fun y => evalDraw (k y) (Log.snoc ℓ i x y))
-
 @[simp] theorem evalMean_map {O : Oracles} {α β : Type} (g : α → β) (p : PAlgo O α)
     (ℓ : Log O) (f : Log O → β → ℝ) :
     evalMean (g <$> p) ℓ f = evalMean p ℓ (fun ℓ' a => f ℓ' (g a)) := by
   change evalMean (p >>= fun a => pure (g a)) ℓ f = _
   rw [evalMean.bind_eq]; rfl
-
-@[simp] theorem evalDraw_mean {O : Oracles} {α : Type} (p : PAlgo O α) (ℓ : Log O)
-    (f : Log O × α → ℝ) :
-    (evalDraw p ℓ).mean f = evalMean p ℓ (fun ℓ' a => f (ℓ', a)) := by
-  induction p generalizing ℓ with
-  | pure _ => simp [evalDraw, evalMean]
-  | sample d _ ih =>
-      simp only [evalDraw, Draw.mean_bind, evalMean]
-      exact d.mean_congr fun b _ => ih b ℓ
-  | query i x _ ih =>
-      simp only [evalDraw, evalMean]
-      cases Log.lookup ℓ i x with
-      | some y => exact ih y ℓ
-      | none =>
-          simp only [Draw.mean_bind]
-          exact (O.dist i x).mean_congr fun y _ => ih y _
-
-theorem evalDraw_prob {O : Oracles} {α : Type} (p : PAlgo O α) (ℓ : Log O)
-    (P : Log O → α → Prop) :
-    (evalDraw p ℓ).prob (fun x => P x.1 x.2) = evalProb p ℓ P := by
-  unfold Draw.prob evalProb
-  rw [evalDraw_mean]
 
 /-! ## 3. Total-Work Additivity & Nonnegativity Helpers -/
 
@@ -628,31 +526,24 @@ private theorem one_le_evalSimMean_hitCount_snoc {O : Oracles} {α : Type}
 /-- **Master Identical-Until-Bad Coupling Theorem (`SimAlgo`).** -/
 private theorem evalSimMean_identical_until_bad {O : Oracles} {α : Type}
     (q : SimAlgo O α) (B : Finset (Oracles.Key O))
-    (g₁ g₂ : Log O → α → ℝ)
-    (hg₁0 : ∀ ℓ a, 0 ≤ g₁ ℓ a) (hg₁1 : ∀ ℓ a, g₁ ℓ a ≤ 1)
-    (hg₂0 : ∀ ℓ a, 0 ≤ g₂ ℓ a) (hg₂1 : ∀ ℓ a, g₂ ℓ a ≤ 1)
-    (Inv : Log O → Log O → Prop)
-    (hInv_end : ∀ ℓ₁ ℓ₂ a, Inv ℓ₁ ℓ₂ → g₁ ℓ₁ a = g₂ ℓ₂ a)
-    (hInv_snoc : ∀ ℓ₁ ℓ₂ i x y, Inv ℓ₁ ℓ₂ →
-      Log.lookup ℓ₁ i x = none → Log.lookup ℓ₂ i x = none →
-      Inv (Log.snoc ℓ₁ i x y) (Log.snoc ℓ₂ i x y))
+    (g : α → ℝ) (hg₁0 : ∀ a, 0 ≤ g a) (hg₁1 : ∀ a, g a ≤ 1)
     {ℓ₁ ℓ₂ : Log O} (hagree : Log.AgreeOutside B ℓ₁ ℓ₂)
-    (hdisj : Disjoint B (Log.keysOf ℓ₂)) (hinv : Inv ℓ₁ ℓ₂) :
-    |evalSimMean q ℓ₁ g₁ - evalSimMean q ℓ₂ g₂| ≤
+    (hdisj : Disjoint B (Log.keysOf ℓ₂)) :
+    |evalSimMean q ℓ₁ (fun _ => g) - evalSimMean q ℓ₂ (fun _ => g)| ≤
       evalSimMean q ℓ₂ (fun ℓ₂' _ => hitCount B ℓ₂' - hitCount B ℓ₂) := by
   induction q generalizing ℓ₁ ℓ₂ with
   | pure a =>
-      simp only [evalSimMean, hInv_end ℓ₁ ℓ₂ a hinv, sub_self, abs_zero, le_rfl]
+      simp only [evalSimMean, sub_self, abs_zero, le_rfl]
   | sample d _ ih =>
       simp only [evalSimMean]
       rw [← d.mean_sub]
-      exact (d.abs_mean_le _).trans (d.mean_mono fun b _ => ih b hagree hdisj hinv)
+      exact (d.abs_mean_le _).trans (d.mean_mono fun b _ => ih b hagree hdisj)
   | query i x k ih =>
       by_cases hmem : (⟨i, x⟩ : Oracles.Key O) ∈ B
       · have hfresh₂ : Log.lookup ℓ₂ i x = none :=
           (Log.lookup_eq_none_iff_not_mem_keys ℓ₂ i x).mpr (Finset.disjoint_left.mp hdisj hmem)
-        have ⟨h1, h2⟩ := evalSimMean_unit_bounds (.query i x k) ℓ₁ hg₁0 hg₁1
-        have ⟨h3, h4⟩ := evalSimMean_unit_bounds (.query i x k) ℓ₂ hg₂0 hg₂1
+        have ⟨h1, h2⟩ := evalSimMean_unit_bounds (.query i x k) ℓ₁ (g := fun _ => g) (fun _ => hg₁0) (fun _ => hg₁1)
+        have ⟨h3, h4⟩ := evalSimMean_unit_bounds (.query i x k) ℓ₂ (g := fun _ => g) (fun _ => hg₁0) (fun _ => hg₁1)
         have hbound := abs_sub_le_one_of_unit h1 h2 h3 h4
         have hrhs : (1 : ℝ) ≤ evalSimMean (.query i x k) ℓ₂
             (fun ℓ₂' _ => hitCount B ℓ₂' - hitCount B ℓ₂) := by
@@ -665,7 +556,7 @@ private theorem evalSimMean_identical_until_bad {O : Oracles} {α : Type}
         | some y =>
             have hlook₁ : Log.lookup ℓ₁ i x = some y := hlook_eq.trans hlook₂
             simp only [evalSimMean, hlook₁, hlook₂]
-            exact ih y hagree hdisj hinv
+            exact ih y hagree hdisj
         | none =>
             have hlook₁ : Log.lookup ℓ₁ i x = none := hlook_eq.trans hlook₂
             have hhit_eq : ∀ y, hitCount B (Log.snoc ℓ₂ i x y) = hitCount B ℓ₂ := fun y => by
@@ -677,13 +568,12 @@ private theorem evalSimMean_identical_until_bad {O : Oracles} {α : Type}
               rw [Log.keysOf_snoc]; exact Finset.disjoint_insert_right.mpr ⟨hmem, hdisj⟩
             simpa only [hhit_eq y] using
               ih y (Log.agreeOutside_snoc hagree hmem hlook₂ y) hdisj'
-                (hInv_snoc ℓ₁ ℓ₂ i x y hinv hlook₁ hlook₂)
   | program i x y k ih =>
       by_cases hmem : (⟨i, x⟩ : Oracles.Key O) ∈ B
       · have hfresh₂ : Log.lookup ℓ₂ i x = none :=
           (Log.lookup_eq_none_iff_not_mem_keys ℓ₂ i x).mpr (Finset.disjoint_left.mp hdisj hmem)
-        have ⟨h1, h2⟩ := evalSimMean_unit_bounds (.program i x y k) ℓ₁ hg₁0 hg₁1
-        have ⟨h3, h4⟩ := evalSimMean_unit_bounds (.program i x y k) ℓ₂ hg₂0 hg₂1
+        have ⟨h1, h2⟩ := evalSimMean_unit_bounds (.program i x y k) ℓ₁ (g := fun _ => g) (fun _ => hg₁0) (fun _ => hg₁1)
+        have ⟨h3, h4⟩ := evalSimMean_unit_bounds (.program i x y k) ℓ₂ (g := fun _ => g) (fun _ => hg₁0) (fun _ => hg₁1)
         have hbound := abs_sub_le_one_of_unit h1 h2 h3 h4
         have hrhs : (1 : ℝ) ≤ evalSimMean (.program i x y k) ℓ₂
             (fun ℓ₂' _ => hitCount B ℓ₂' - hitCount B ℓ₂) := by
@@ -694,7 +584,7 @@ private theorem evalSimMean_identical_until_bad {O : Oracles} {α : Type}
         cases hlook₂ : Log.lookup ℓ₂ i x with
         | some _ =>
             simp only [evalSimMean, hlook_eq, hlook₂]
-            exact ih hagree hdisj hinv
+            exact ih hagree hdisj
         | none =>
             have hlook₁ : Log.lookup ℓ₁ i x = none := hlook_eq.trans hlook₂
             have hhit_eq : hitCount B (Log.snoc ℓ₂ i x y) = hitCount B ℓ₂ := by
@@ -704,7 +594,6 @@ private theorem evalSimMean_identical_until_bad {O : Oracles} {α : Type}
               rw [Log.keysOf_snoc]; exact Finset.disjoint_insert_right.mpr ⟨hmem, hdisj⟩
             simpa only [hhit_eq] using
               ih (Log.agreeOutside_snoc hagree hmem hlook₂ y) hdisj'
-                (hInv_snoc ℓ₁ ℓ₂ i x y hinv hlook₁ hlook₂)
 
 /-- **Identical-Until-Bad Hidden-Log Bound (`SimAlgo`):** -/
 theorem evalSimProb_sub_le_hitCount {O : Oracles} {α : Type}
@@ -714,11 +603,9 @@ theorem evalSimProb_sub_le_hitCount {O : Oracles} {α : Type}
     |evalSimProb D ℓ₁ (fun _ a => P a) - evalSimProb D ℓ₂ (fun _ a => P a)| ≤
       evalSimMean D ℓ₂ (fun ℓ₂' _ => hitCount B ℓ₂' - hitCount B ℓ₂) :=
   evalSimMean_identical_until_bad D B
-    (fun _ a => if P a then 1 else 0) (fun _ a => if P a then 1 else 0)
-    (fun _ _ => by split_ifs <;> norm_num) (fun _ _ => by split_ifs <;> norm_num)
-    (fun _ _ => by split_ifs <;> norm_num) (fun _ _ => by split_ifs <;> norm_num)
-    (fun _ _ => True) (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ _ => trivial)
-    hagree hdisj trivial
+    (fun a => if P a then 1 else 0)
+    (fun _ => by split_ifs <;> norm_num) (fun _ => by split_ifs <;> norm_num)
+    hagree hdisj
 
 /-- **Identical-Until-Bad Hidden-Log Bound (`PAlgo`):** -/
 theorem evalProb_sub_le_hitCount {O : Oracles} {α : Type}
@@ -729,40 +616,6 @@ theorem evalProb_sub_le_hitCount {O : Oracles} {α : Type}
       evalMean D ℓ₂ (fun ℓ₂' _ => hitCount B ℓ₂' - hitCount B ℓ₂) := by
   simpa only [evalSimProb_ofPAlgo, evalSimMean.ofPAlgo_eq] using
     evalSimProb_sub_le_hitCount (SimAlgo.ofPAlgo D) B hagree hdisj P
-
-theorem evalSimMean_agreeOutside_empty {O : Oracles} {α : Type}
-    (D : SimAlgo O α) {ℓ₁ ℓ₂ : Log O} (hagree : Log.AgreeOutside ∅ ℓ₁ ℓ₂)
-    (g : Log O → α → ℝ) (hginv : ∀ ℓa ℓb a, Log.AgreeOutside ∅ ℓa ℓb → g ℓa a = g ℓb a) :
-    evalSimMean D ℓ₁ g = evalSimMean D ℓ₂ g := by
-  induction D generalizing ℓ₁ ℓ₂ with
-  | pure a => exact hginv ℓ₁ ℓ₂ a hagree
-  | sample d _ ih => exact d.mean_congr fun b _ => ih b hagree
-  | query i x _ ih =>
-      have hl := hagree i x (by simp)
-      cases h2 : Log.lookup ℓ₂ i x with
-      | some y =>
-          simp only [evalSimMean, hl.trans h2, h2]
-          exact ih y hagree
-      | none =>
-          simp only [evalSimMean, hl.trans h2, h2]
-          exact (O.dist i x).mean_congr fun y _ => ih y (Log.agreeOutside_snoc hagree (by simp) h2 y)
-  | program i x y _ ih =>
-      have hl := hagree i x (by simp)
-      cases h2 : Log.lookup ℓ₂ i x with
-      | some _ => simp only [evalSimMean, hl, h2]; exact ih hagree
-      | none =>
-          simp only [evalSimMean, hl.trans h2, h2]
-          exact ih (Log.agreeOutside_snoc hagree (by simp) h2 y)
-
-theorem evalSimProb_agreeOutside_empty {O : Oracles} {α : Type}
-    (D : SimAlgo O α) {ℓ₁ ℓ₂ : Log O} (hagree : Log.AgreeOutside ∅ ℓ₁ ℓ₂) (P : α → Prop) :
-    evalSimProb D ℓ₁ (fun _ a => P a) = evalSimProb D ℓ₂ (fun _ a => P a) :=
-  evalSimMean_agreeOutside_empty D hagree (fun _ a => if P a then 1 else 0) (fun _ _ _ _ => rfl)
-
-theorem evalProb_agreeOutside_empty {O : Oracles} {α : Type}
-    (D : PAlgo O α) {ℓ₁ ℓ₂ : Log O} (hagree : Log.AgreeOutside ∅ ℓ₁ ℓ₂) (P : α → Prop) :
-    evalProb D ℓ₁ (fun _ a => P a) = evalProb D ℓ₂ (fun _ a => P a) := by
-  simpa only [evalSimProb_ofPAlgo] using evalSimProb_agreeOutside_empty (SimAlgo.ofPAlgo D) hagree P
 
 theorem draw_mean_hitCount_le {O : Oracles} {Ω : Type*}
     (d : Draw Ω) (B : Ω → Finset (Oracles.Key O)) (ε : O.Idx → ℝ)
@@ -817,60 +670,6 @@ theorem hiddenLog_erasure_le {O : Oracles} {Ω α : Type}
               hitCount (B u) suf := fun u => by rw [hitCount_append]; ring
           simp only [hsub, totalWork_sub_append]
           exact draw_mean_hitCount_le d B ε hB_guess suf
-
-/-- **Hidden-Log Commutation Theorem (`SimAlgo`).** -/
-theorem evalSimMean_commute_hidden {O : Oracles} {α : Type}
-    (q : SimAlgo O α) (g : Log O → α → ℝ)
-    (hg0 : ∀ ℓ a, 0 ≤ g ℓ a) (hg1 : ∀ ℓ a, g ℓ a ≤ 1)
-    (hginv : ∀ ℓ₁ ℓ₂ a, Log.AgreeOutside ∅ ℓ₁ ℓ₂ → g ℓ₁ a = g ℓ₂ a)
-    (ℓ₁ ℓ_hid : Log O) :
-    |evalSimMean q (ℓ₁ ++ ℓ_hid) g - evalSimMean q ℓ₁ (fun ℓ₂ a => g (ℓ₂ ++ ℓ_hid) a)| ≤
-      evalSimMean q ℓ₁ (fun ℓ₂ _ =>
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₂ -
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₁) :=
-  evalSimMean_identical_until_bad q (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁)
-    g (fun ℓ₂ a => g (ℓ₂ ++ ℓ_hid) a) hg0 hg1 (fun _ _ => hg0 _ _) (fun _ _ => hg1 _ _)
-    (fun ℓ_a ℓ_b => Log.AgreeOutside ∅ ℓ_a (ℓ_b ++ ℓ_hid))
-    (fun _ _ a hcat => hginv _ _ a hcat)
-    (fun _ _ _ _ y hcat hla hlb => Log.agreeOutside_empty_snoc_append hcat hla hlb y)
-    (Log.agreeOutside_append_sdiff ℓ₁ ℓ_hid) sdiff_disjoint (fun _ _ _ => rfl)
-
-/-- **Hidden-Log Commutation Theorem (`PAlgo`).** -/
-theorem evalMean_commute_hidden {O : Oracles} {α : Type}
-    (q : PAlgo O α) (g : Log O → α → ℝ)
-    (hg0 : ∀ ℓ a, 0 ≤ g ℓ a) (hg1 : ∀ ℓ a, g ℓ a ≤ 1)
-    (hginv : ∀ ℓ₁ ℓ₂ a, Log.AgreeOutside ∅ ℓ₁ ℓ₂ → g ℓ₁ a = g ℓ₂ a)
-    (ℓ₁ ℓ_hid : Log O) :
-    |evalMean q (ℓ₁ ++ ℓ_hid) g - evalMean q ℓ₁ (fun ℓ₂ a => g (ℓ₂ ++ ℓ_hid) a)| ≤
-      evalMean q ℓ₁ (fun ℓ₂ _ =>
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₂ -
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₁) := by
-  simpa only [evalSimMean.ofPAlgo_eq] using
-    evalSimMean_commute_hidden (SimAlgo.ofPAlgo q) g hg0 hg1 hginv ℓ₁ ℓ_hid
-
-theorem evalSimProb_commute_hidden {O : Oracles} {α β : Type}
-    (q : PAlgo O α) (C : α → SimAlgo O β) (ℓ₁ ℓ_hid : Log O) (P : β → Prop) :
-    |evalSimProb (SimAlgo.ofPAlgo q >>= C) (ℓ₁ ++ ℓ_hid) (fun _ b => P b) -
-      evalMean q ℓ₁ (fun ℓ₂ a => evalSimProb (C a) (ℓ₂ ++ ℓ_hid) (fun _ b => P b))| ≤
-      evalMean q ℓ₁ (fun ℓ₂ _ =>
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₂ -
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₁) := by
-  rw [evalSimProb_bind, evalSimMean.ofPAlgo_eq]
-  exact evalMean_commute_hidden q (fun ℓ a => evalSimProb (C a) ℓ (fun _ b => P b))
-    (fun _ _ => evalSimProb_nonneg _ _ _) (fun _ _ => evalSimProb_le_one _ _ _)
-    (fun _ _ a h => evalSimProb_agreeOutside_empty (C a) h P) ℓ₁ ℓ_hid
-
-theorem evalProb_commute_hidden {O : Oracles} {α β : Type}
-    (q : PAlgo O α) (C : α → PAlgo O β) (ℓ₁ ℓ_hid : Log O) (P : β → Prop) :
-    |evalProb (q >>= C) (ℓ₁ ++ ℓ_hid) (fun _ b => P b) -
-      evalMean q ℓ₁ (fun ℓ₂ a => evalProb (C a) (ℓ₂ ++ ℓ_hid) (fun _ b => P b))| ≤
-      evalMean q ℓ₁ (fun ℓ₂ _ =>
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₂ -
-        hitCount (Log.keysOf ℓ_hid \ Log.keysOf ℓ₁) ℓ₁) := by
-  rw [evalProb_bind]
-  exact evalMean_commute_hidden q (fun ℓ a => evalProb (C a) ℓ (fun _ b => P b))
-    (fun _ _ => evalProb_nonneg _ _ _) (fun _ _ => evalProb_le_one _ _ _)
-    (fun _ _ a h => evalProb_agreeOutside_empty (C a) h P) ℓ₁ ℓ_hid
 
 private theorem evalMean_decouple_aux {O : Oracles} {α : Type}
     (p : PAlgo O α) (g : Log O → α → ℝ)
@@ -934,106 +733,6 @@ theorem evalMean_decouple {O : Oracles} {α : Type}
     |evalMean p ℓ₀ g - evalMean p [] (fun ℓ_p a => g (ℓ₀ ++ ℓ_p) a)| ≤
       evalProb p [] (fun ℓ_p _ => ¬ Disjoint (Log.keysOf ℓ_p) (Log.keysOf ℓ₀)) := by
   simpa using evalMean_decouple_aux p g hg0 hg1 ℓ₀ (ℓ_cur := []) (by simp [Log.keysOf])
-
-theorem evalProb_bind_decouple {O : Oracles} {α β : Type}
-    (p : PAlgo O α) (C : α → PAlgo O β) (ℓ₀ : Log O) (P : β → Prop) :
-    |evalProb (p >>= C) ℓ₀ (fun _ b => P b) -
-      evalMean p [] (fun ℓ_p a => evalProb (C a) (ℓ₀ ++ ℓ_p) (fun _ b => P b))| ≤
-      evalProb p [] (fun ℓ_p _ => ¬ Disjoint (Log.keysOf ℓ_p) (Log.keysOf ℓ₀)) := by
-  rw [evalProb_bind]
-  exact evalMean_decouple p (fun ℓ a => evalProb (C a) ℓ (fun _ b => P b))
-    (fun _ _ => evalProb_nonneg _ _ _) (fun _ _ => evalProb_le_one _ _ _) ℓ₀
-
-theorem evalSimProb_bind_decouple {O : Oracles} {α β : Type}
-    (p : PAlgo O α) (C : α → SimAlgo O β) (ℓ₀ : Log O) (P : β → Prop) :
-    |evalSimProb (SimAlgo.ofPAlgo p >>= C) ℓ₀ (fun _ b => P b) -
-      evalMean p [] (fun ℓ_p a => evalSimProb (C a) (ℓ₀ ++ ℓ_p) (fun _ b => P b))| ≤
-      evalProb p [] (fun ℓ_p _ => ¬ Disjoint (Log.keysOf ℓ_p) (Log.keysOf ℓ₀)) := by
-  rw [evalSimProb_bind, evalSimMean.ofPAlgo_eq]
-  exact evalMean_decouple p (fun ℓ a => evalSimProb (C a) ℓ (fun _ b => P b))
-    (fun _ _ => evalSimProb_nonneg _ _ _) (fun _ _ => evalSimProb_le_one _ _ _) ℓ₀
-
-theorem evalSimMean_congr_onlyIdx {O : Oracles} {α : Type}
-    {P : O.Idx → Prop} {s : SimAlgo O α} (hs : s.OnlyIdx P) (ℓ : Log O)
-    {f g : Log O → α → ℝ}
-    (h : ∀ suf a, (∀ e ∈ suf, P e.idx) → f (ℓ ++ suf) a = g (ℓ ++ suf) a) :
-    evalSimMean s ℓ f = evalSimMean s ℓ g := by
-  induction s generalizing ℓ with
-  | pure a => simpa [evalSimMean] using h [] a (by simp)
-  | sample d _ ih => exact d.mean_congr fun b _ => ih b (hs b) ℓ h
-  | query i x _ ih =>
-      simp only [evalSimMean]
-      cases Log.lookup ℓ i x with
-      | some y => exact ih y (hs.2 y) ℓ h
-      | none =>
-          refine (O.dist i x).mean_congr fun y _ => ih y (hs.2 y) (Log.snoc ℓ i x y) fun suf a hsuf => ?_
-          simpa [Log.snoc, List.append_assoc] using h ([Entry.mk i x y] ++ suf) a fun e he => by
-            rcases List.mem_cons.mp he with rfl | he'; exact hs.1; exact hsuf e he'
-  | program i x y _ ih =>
-      simp only [evalSimMean]
-      cases Log.lookup ℓ i x with
-      | some _ => exact ih hs.2 ℓ h
-      | none =>
-          refine ih hs.2 (Log.snoc ℓ i x y) fun suf a hsuf => ?_
-          simpa [Log.snoc, List.append_assoc] using h ([Entry.mk i x y] ++ suf) a fun e he => by
-            rcases List.mem_cons.mp he with rfl | he'; exact hs.1; exact hsuf e he'
-
-theorem evalSimMean_commute_hidden_of_onlyIdx {O : Oracles} {α : Type}
-    {P : O.Idx → Prop} {s : SimAlgo O α} (hs : s.OnlyIdx P)
-    (g : Log O → α → ℝ)
-    (hginv : ∀ ℓ₁ ℓ₂ a, Log.AgreeOutside ∅ ℓ₁ ℓ₂ → g ℓ₁ a = g ℓ₂ a)
-    (ℓ₁ ℓ_hid : Log O) (hdisj : ∀ e ∈ ℓ_hid, ¬ P e.idx) :
-    evalSimMean s (ℓ₁ ++ ℓ_hid) g = evalSimMean s ℓ₁ (fun ℓ₂ a => g (ℓ₂ ++ ℓ_hid) a) := by
-  have hP_snoc : ∀ {ℓ_a ℓ_b : Log O} {i : O.Idx} {x : O.In i} (y : O.Out i),
-      (∀ j k', P j → Log.lookup ℓ_a j k' = Log.lookup ℓ_b j k') →
-      Log.lookup ℓ_a i x = none → Log.lookup ℓ_b i x = none →
-      ∀ j k', P j → Log.lookup (Log.snoc ℓ_a i x y) j k' = Log.lookup (Log.snoc ℓ_b i x y) j k' := by
-    intro ℓ_a ℓ_b i x y hP hla hlb j k' hPj
-    by_cases heq : (⟨i, x⟩ : Oracles.Key O) = ⟨j, k'⟩
-    · cases heq; rw [Log.lookup_snoc_of_none y hla, Log.lookup_snoc_of_none y hlb]
-    · rw [Log.lookup_snoc_ne heq, Log.lookup_snoc_ne heq]; exact hP j k' hPj
-  have haux : ∀ {ℓ_a ℓ_b : Log O},
-      (∀ i x, P i → Log.lookup ℓ_a i x = Log.lookup ℓ_b i x) →
-      Log.AgreeOutside ∅ ℓ_a (ℓ_b ++ ℓ_hid) →
-      evalSimMean s ℓ_a g = evalSimMean s ℓ_b (fun ℓ₂ a => g (ℓ₂ ++ ℓ_hid) a) := by
-    induction s with
-    | pure a => intro _ _ _ hcat; exact hginv _ _ a hcat
-    | sample d _ ih => intro _ _ hP hcat; exact d.mean_congr fun b _ => ih b (hs b) hP hcat
-    | query i x _ ih =>
-        intro ℓ_a ℓ_b hP hcat
-        have hlook_eq := hP i x hs.1
-        cases hlook_b : Log.lookup ℓ_b i x with
-        | some y =>
-            simp only [evalSimMean, hlook_eq.trans hlook_b, hlook_b]
-            exact ih y (hs.2 y) hP hcat
-        | none =>
-            have hlook_a : Log.lookup ℓ_a i x = none := hlook_eq.trans hlook_b
-            simp only [evalSimMean, hlook_a, hlook_b]
-            exact (O.dist i x).mean_congr fun y _ =>
-              ih y (hs.2 y) (hP_snoc y hP hlook_a hlook_b)
-                (Log.agreeOutside_empty_snoc_append hcat hlook_a hlook_b y)
-    | program i x y _ ih =>
-        intro ℓ_a ℓ_b hP hcat
-        have hlook_eq := hP i x hs.1
-        cases hlook_b : Log.lookup ℓ_b i x with
-        | some _ =>
-            simp only [evalSimMean, hlook_eq, hlook_b]
-            exact ih hs.2 hP hcat
-        | none =>
-            have hlook_a : Log.lookup ℓ_a i x = none := hlook_eq.trans hlook_b
-            simp only [evalSimMean, hlook_a, hlook_b]
-            exact ih hs.2 (hP_snoc y hP hlook_a hlook_b)
-              (Log.agreeOutside_empty_snoc_append hcat hlook_a hlook_b y)
-  refine haux (fun i x hPi => ?_) (fun _ _ _ => rfl)
-  cases hl : Log.lookup ℓ₁ i x with
-  | some _ => exact Log.lookup_append_of_some hl
-  | none =>
-      rw [Log.lookup_append_of_not_mem ((Log.lookup_eq_none_iff_not_mem_keys ℓ₁ i x).mp hl)]
-      refine (Log.lookup_eq_none_iff_not_mem_keys ℓ_hid i x).mpr fun hmem => ?_
-      simp only [Log.keysOf, List.mem_toFinset, List.mem_map] at hmem
-      rcases hmem with ⟨e, he, hkey⟩
-      have hi : e.idx = i := congrArg Sigma.fst hkey
-      exact hdisj e he (hi ▸ hPi)
 
 /-! ## 5. Fiat–Shamir Query-to-Program Swap & Exact Zero-Error PoW Grinding Simulation -/
 

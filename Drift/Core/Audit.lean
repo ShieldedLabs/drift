@@ -99,6 +99,8 @@ alias zeroKnowledgeFrom_trans := Drift.Core.zeroKnowledgeFrom_trans
 alias zeroKnowledgeFrom_batch := Drift.Core.zeroKnowledgeFrom_batch
 
 -- 8. Merkle Hiding & Key-Disjoint Multi-Tree `MerkleChain` Hiding (`MerkleHiding`)
+alias hidden_queries := Drift.Core.Hides.average
+alias leaf_only_hiding := Drift.Core.Merkle.hides_openings
 alias merkle_commit_hiding_sim := Drift.Core.Merkle.merkle_commit_hiding_sim
 alias merkle_commit_hiding := Drift.Core.Merkle.merkle_commit_hiding
 alias commitTree_root_in_set_le := Drift.Core.Merkle.commitTree_root_in_set_le

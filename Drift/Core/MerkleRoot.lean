@@ -99,13 +99,6 @@ private theorem everyLeaf_true {α : Type} (p : PAlgo O α) (ℓ : Log O) :
       | some y => exact ih y ℓ
       | none => exact fun y _ => ih y _
 
-private theorem evalMean_congr_everyLeaf {α : Type} {p : PAlgo O α} {ℓ : Log O}
-    {P : Log O → α → Prop} (hp : EveryLeaf p ℓ P) {f g : Log O → α → ℝ}
-    (h : ∀ ℓ' a, P ℓ' a → f ℓ' a = g ℓ' a) :
-    evalMean p ℓ f = evalMean p ℓ g :=
-  le_antisymm (EveryLeaf.evalMean_mono hp fun ℓ' a ha => (h ℓ' a ha).le)
-    (EveryLeaf.evalMean_mono hp fun ℓ' a ha => (h ℓ' a ha).ge)
-
 private theorem two_pow_sub_one_add (d : ℕ) : 2 ^ d - 1 + (2 ^ d - 1) + 1 = 2 ^ (d + 1) - 1 := by
   have : 1 ≤ 2 ^ d := Nat.one_le_two_pow
   have : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [pow_succ, mul_two]
