@@ -1,6 +1,6 @@
 name = "drift"
-version = "0.1.0"
-defaultTargets = ["Drift", "DriftRender", "DriftLab", "DriftLabExamples", "DriftLabExperiments"]
+version = "0.2.0"
+defaultTargets = ["Drift", "Audit"]
 
 [[require]]
 name = "mathlib"
@@ -8,33 +8,9 @@ git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.36.0"
 
 [[lean_lib]]
-name = "DriftCore"
-roots = ["Drift.Core"]
-allowNonModules = true
-
-[[lean_lib]]
-name = "DriftCoding"
-roots = ["Drift.Coding"]
-allowNonModules = true
-
-[[lean_lib]]
 name = "Drift"
-roots = ["Drift"]
-allowNonModules = true
+globs = ["Drift", "Drift.+"]
 
 [[lean_lib]]
-name = "DriftRender"
-roots = ["Drift.Render"]
-allowNonModules = true
-
-[[lean_lib]]
-name = "DriftLab"
-globs = ["DriftLab", "library.+"]
-
-[[lean_lib]]
-name = "DriftLabExamples"
-globs = ["examples.+"]
-
-[[lean_lib]]
-name = "DriftLabExperiments"
-globs = ["experiments.+"]
+name = "Audit"
+globs = ["Audit.+"]

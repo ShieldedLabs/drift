@@ -1,71 +1,95 @@
 # Drift
 
-Drift is a Lean library for composing knowledge-soundness proofs against adaptive oracle queries. A reduction carries a public claim forward and extracts a witness backwards. Its soundness bound controls the expected change in one scalar potential. Composition adds costs on a shared log, including abandoned attempts and verifier queries.
+Drift is a Lean library for proving knowledge soundness against adaptive oracle
+queries. A reduction sends a public claim forward and extracts a witness
+backwards. Two reductions can share a boundary and add their expected costs.
 
-## Start here
+```lean
+import Drift
+#check Drift.Sound.compose
+#check Drift.Sound.knowledge
+```
 
-* [Reduction and sequential composition](library/Core.lean#L95) define the verifier, prover and extractor. `R.compose S` runs the verifiers in order and the extractors in reverse.
-* [Scoped invocation](library/Invocation.lean) lets a caller keep state while an inner reduction runs. Both use the same oracle.
-* [Soundness](library/Theorems.lean#L130) proves that the costs add. The [review guide](REVIEW.md) lists assumptions and proof entry points.
+[Drift.lean](Drift.lean) imports just the framework. Each other domain has its
+own imports. For example, `import Drift.Data.Bytes` gives the byte operations
+using only Lean. `import Drift.Data.Proofs.Bytes` adds the corresponding proofs.
 
-Use `import DriftLab` for just this interface, or `import Drift` to include `Drift.Core` and `Drift.Coding` too. The reduction namespace is `DriftLab` in either case. Examples and experiments have separate imports.
+## Review the framework
 
-The Lake package is `drift`. Use `rev = "main"` in the consuming project and commit its Lake manifest to lock the resolved revision. Run `lake update drift` to advance it. The project uses Lean and Mathlib 4.36.0.
+Start with [composition](Drift/Core/Proofs/Theorems.lean#L125) and
+[knowledge extraction](Drift/Core/Proofs/Theorems.lean#L176). The table counts
+the definitions behind these two statements and the complete framework.
+
+| Read in order | Two statements | Full framework | What to check |
+| --- | ---: | ---: | --- |
+| [Oracle](Drift/Core/Oracle.lean) | 28 | 35 | Each new key gets a uniform answer of its own finite type. Repeated queries reuse the answer. Abandoned attempts stay in the log. |
+| [Reduction](Drift/Core/Reduction.lean) | 32 | 46 | The verifier replays the first step to recover the intermediate claim. The extractors run in reverse order. |
+| [Soundness](Drift/Core/Soundness.lean) | 12 | 12 | Both potentials use the final log. The bound holds for every choice of downstream witness, even one made after seeing that log. |
+| [Knowledge](Drift/Core/Knowledge.lean) | 6 | 6 | The failure event is acceptance without extracting a valid public witness. |
+| [Accounting](Drift/Core/Accounting.lean) | 0 | 9 | Charge only first answers and bound conditional changes in potential. |
+| [Invocation](Drift/Core/Invocation.lean) | 0 | 46 | A caller can perform work on either side of a reduction using the same oracle. |
+| [Preservation](Drift/Core/Preservation.lean) | 0 | 4 | Honest execution and public replay preserve an invariant. |
+| **Definition lines** | **78** | **158** | |
+
+At a shared boundary the two potentials use the same witness and cancel.
+At the endpoints, choose a terminal witness on acceptance and none on
+rejection. The potential difference becomes the failure indicator.
+[knowledgeBound](Drift/Core/Proofs/Theorems.lean#L140) proves this step.
+`Sound.knowledge` also requires a proof that internal success implies public
+success when the extractor or relation changes. The conclusion bounds failure
+by the expected cost of the log. It makes no efficiency claim.
+
+## Review one construction
+
+The files directly in a domain give the definitions to inspect. A domain can
+have several independent interfaces. Follow the imports of the chosen claim.
+Each `Proofs/` directory contains its derivations and proof-specific helpers.
+
+| Domain | Start here | What the proofs cover |
+| --- | --- | --- |
+| Data | [Bits](Drift/Data/Bits.lean), [bytes](Drift/Data/Bytes.lean), [tree paths](Drift/Data/BitPath.lean) | [Packing and inverses](Drift/Data/Proofs/). Packed bits and byte slices start at the low end. The first tree branch is the high bit. |
+| Probability | [Finite draws](Drift/Probability/Draw.lean), [uniform maps](Drift/Probability/Uniform.lean) | [Averages, probabilities and a rank bound](Drift/Probability/Proofs/) |
+| Oracle | [Disjoint families](Drift/Oracle/Join.lean), [renaming](Drift/Oracle/Rename.lean), [tables](Drift/Oracle/Table.lean), [allowances](Drift/Oracle/Allowance.lean) | [Changes of coordinates and adaptive query costs](Drift/Oracle/Proofs/) |
+| Binary | [Multilinear tables](Drift/Binary/Tables.lean), [indices](Drift/Binary/Index.lean), [agreement](Drift/Binary/Agreement.lean) | [Evaluation, batching and address identities](Drift/Binary/Proofs/) |
+| Sumcheck | [Round](Drift/Sumcheck/Round.lean), [constraints](Drift/Sumcheck/Constraints.lean), [Frobenius switch](Drift/Sumcheck/Switch.lean) | [Soundness and extraction](Drift/Sumcheck/Proofs/) for the [protocol](Drift/Sumcheck/Protocol.lean), [R1CS](Drift/Sumcheck/R1CS.lean) and [inner composition](Drift/Sumcheck/Inner.lean) |
+| Folding | [Claims](Drift/Folding/Claims.lean), [stage](Drift/Folding/Stage.lean), [projection](Drift/Folding/Projection.lean), [disclosure](Drift/Folding/Disclosure.lean) | [Honest execution, local bounds and recovery](Drift/Folding/Proofs/) |
+| Coding | [List bound](Drift/Coding/ListBounds.lean), [probes](Drift/Coding/Probes.lean), [triples](Drift/Coding/Triples.lean) | [Packing, Johnson bounds, collisions and interleaving](Drift/Coding/Proofs/) |
+| Decoding | [Reader and correction radius](Drift/Decoding/Reader.lean), [product tree](Drift/Decoding/Tree.lean), [matrix updates](Drift/Decoding/Matrix.lean) | [Interpolation, decoding with erasures and cost](Drift/Decoding/Proofs/) |
+| Merkle | [Sparse binary multiproofs](Drift/Merkle/Frontier.lean) | [Exact consumption and sibling count](Drift/Merkle/Proofs/Frontier.lean) |
+| Fiat–Shamir | [Compression domain](Drift/FiatShamir/Compression.lean), [chain](Drift/FiatShamir/Chain.lean) | [State cardinality and collision accounting](Drift/FiatShamir/Proofs/) for an ideal oracle with BLAKE3-shaped inputs and outputs |
+
+The [64-lane skip](Drift/Sumcheck/LaneSkip.lean) is one particular
+construction. Its interpolants have degree at most 63. A quadratic expression
+therefore has degree at most 126, and the proposal specifies 64 zeros and 63
+other values at distinct nodes. The [proof](Drift/Sumcheck/Proofs/LaneSkip.lean)
+and rate use those numbers. The caller chooses the field, embeds the nodes and
+decides whether to use this variant. The knowledge results for intermediate
+reductions require a sound continuation.
+
+## Review an application
+
+Start at the application's final theorem. Follow its type through definitions
+and constructors, including implicit arguments. This may reach only a few
+equations from a domain. The proof may use much more of Drift. Keep the
+application specification, parameters, protocol order, concrete verifier
+and implementation correspondence in the application.
+
+## Build and check
 
 ```sh
-lake exe cache get
+lake --wfail build +Drift Audit.Framework
 lake --wfail build
 ```
 
-| Lean import | What to review |
-| --- | --- |
-| `examples.Proofs.Inner` | [Binary R1CS, copy checks, sumcheck and the Frobenius switch](examples/Inner.md). The reduction ends at one packed linear claim under ideal binding. |
-| `experiments.FourRecovery` | [Four-fold outer stage](experiments/FourFolds.lean) with inherited anchors, fresh OOD evaluations and disclosure. Knowledge soundness assumes a fixed received word and coding bounds. |
-| `experiments.FourLimits` | [Counterexamples](experiments/FourLimits.lean) showing why a fixed batch can cancel a false equation and why agreement alone does not identify a unique witness. |
+The first command checks the framework in isolation. [Audit.Framework](Audit/Framework.lean)
+checks its import boundary and theorem axioms, prints the signatures and counts
+each nonblank, noncomment source line in the reached declaration ranges once.
+It follows theorem types and definition bodies, excluding proof scripts.
+The second command builds all domains. [Audit.Library](Audit/Library.lean)
+checks that the interfaces import no proof modules. [Audit.Sumcheck](Audit/Sumcheck.lean)
+also checks that each named proof establishes the advertised proposition and
+uses only the standard Lean axioms.
 
-The inner and outer results are separate. [The proposed link](REVIEW.md#weight-choices-and-the-boundary-with-the-inner-proof) would bind the anchor replies before the inner challenges. End-to-end commitment binding, concrete encoding bounds and correspondence with a deployed verifier remain open.
-
-## Counting candidates
-
-Import [Drift.Coding.ListBounds](Drift/Coding/ListBounds.lean) for either counting argument. Give each candidate at least `j` agreeing positions, and prove that two candidates share fewer than `k` of them. Both theorems return the same `ListBound` statement.
-
-* `ListBound.johnson` uses the exact Johnson bound when `j² > n (k − 1)`.
-* `ListBound.packing` counts disjoint families of `k`-subsets and works beyond the Johnson radius.
-
-## Original interaction framework
-
-The following sections describe the `Interact` and `SoundCert` interface in `Drift.Core`. It has a separate soundness proof from `DriftLab.Reduction`.
-
-Drift is a Lean library for proving the security of cryptographic protocols. When a hash takes the place of a verifier’s random challenge, a prover can try many messages, examine the challenge each would produce, and publish only its favorite transcript. How much does one more try buy?
-
-### The potential of a transcript
-
-Consider a verifier that opens a committed table at a random position. The fraction of positions that pass is a natural score for the commitment. In a protocol with many rounds, the author chooses a score appropriate to each stage and proves that an accepting forgery has terminal score at least one. The mathematical task is to bound how far an adaptive prover can raise that score.
-
-A Drift soundness certificate carries a pair of nonnegative quantities $(\sigma,\delta)$, evaluated on the log of base-oracle queries and answers. The **score** $\sigma$ measures progress already visible at this stage. The **carried risk** $\delta$ accounts for progress that may become visible as later challenges are revealed. For example, when a challenge is drawn in several pieces, the certificate can carry the conditional expected gain given the pieces seen so far.
-
-Fix the history and a prover message $m$. Write $(\sigma',\delta')$ for the potential after the random challenge $c$. The round certificate proves
-
-$$
-\mathbb E_c\!\left[\mathbf 1_{\mathrm{accept}(c)}
-  \bigl((\sigma'-\sigma)_+ + \delta'\bigr)\right]
-\;\le\; \varepsilon + \delta_m .
-$$
-
-Here $x_+=\max(x,0)$, the indicator selects challenges that pass the round’s filter, and $\varepsilon$ is the round’s fresh error allowance. The author may assign carried risk $\delta_m$ to message $m$, subject to $\sum_{m\in S}\delta_m\le\delta$ for every finite set of distinct messages $S$. This is why the two coordinates matter. A prover can try several messages, but the same incoming risk must cover all their allocations. A drop in score on one challenge cannot cancel a gain on another. [Round certificates](Drift/Core/SoundSpec.lean)
-
-### Higher-order reductions
-
-A reduction is a Lean function of type `A → Interact O B`. Given an input, it describes an interaction over oracles `O` that can return a value, exchange a prover message for a public challenge, or check auxiliary data such as a Merkle opening. The protocol defines the interaction. A separate certificate states its entry potential and the exit potential for each possible result.
-
-For example, suppose an inner protocol reduces a claim about a private witness to a linear equation on that witness. The inner protocol is sound, but its messages can reveal witness values. A zero-knowledge outer protocol can take the inner reduction as a function argument. It commits to the witness and random pads, runs the reduction with each private message $m_i$ published as $m_i+r_i$, and checks that removing the committed pads yields an inner transcript whose final equation holds for the committed witness.
-
-The outer soundness proof can then be written once for any inner reduction with the required certificate. At the call site, the inner reduction’s exit potential is the outer continuation’s entry potential. Lean’s `bind` connects the two computations, and `SoundCert.bind` connects their proofs. The masking certificate preserves the inner round’s soundness error. To establish zero knowledge, the outer protocol supplies a simulator for the verifier’s whole view, including the masked messages, commitments, and openings. [Interactions](Drift/Core/Interact.lean) · [Certificate composition](Drift/Core/SoundSpec.lean) · [Additive masking](Drift/Core/OtpMask.lean) · [Zero-knowledge definitions](Drift/Core/Spec/ZK.lean)
-
-### From rounds to a verifier
-
-For Fiat–Shamir, the author specifies how messages enter a chained hash transcript and how challenges are read from it, then proves that this plan respects the round certificates. [Fiat–Shamir compilation](Drift/Core/Chained.lean)
-
-The resulting soundness theorem concerns the non-interactive verifier running against an adversary with access to the same random oracle. Its bound charges the number of fresh Fiat–Shamir queries times a certified rate, with separate terms for hash collisions and related bad events. Repeating a query returns its recorded answer. The bound applies even when the prover uses those answers to decide what to try next and when to stop. [Adaptive drift bounds](Drift/Core/Drift.lean) · [Verifier security definitions](Drift/Core/Spec/Protocol.lean)
-
-Drift also includes agreement and sampling bounds for error-correcting codes, simulation arguments for zero knowledge, and security games for digital signatures. [Coding](Drift/Coding.lean) · [Merkle hiding](Drift/Core/MerkleHiding.lean) · [Signatures](Drift/Core/Spec/Signature.lean)
+This is a breaking change. The reduction namespace is `Drift`. Replace
+`DriftLab`, `library.*` and `examples.*` imports with the modules above.
+The former interaction engine and experimental protocols have been retired.
