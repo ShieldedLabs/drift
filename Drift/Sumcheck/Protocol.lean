@@ -20,11 +20,11 @@ structure Tables (F : Type) (n : ℕ) where
   c : Cube n F
 
 /-- A fixed interpretation for the experiment. A caller can derive all three
-tables from a single original witness, including at a public skip point. -/
+tables from a single original witness. -/
 structure Source (H W F : Type) (b : ℕ) where
   fixed : H → W
   tables : H → W → Tables F b
-  /-- An unchanged condition, e.g. the copy check at the skip point. -/
+  /-- A condition carried unchanged through all rounds. -/
   keep : H → W → Prop := fun _ _ => True
 
 variable {H W F E : Type} [Field F] {b n : ℕ}

@@ -1,6 +1,6 @@
 module
 
-public import Drift.Sumcheck.Frobenius
+public import Drift.Frobenius.Protocol
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Tactic.Ring
@@ -8,7 +8,7 @@ import Mathlib.Tactic.Ring
 @[expose] public section
 noncomputable section
 namespace Drift.Frobenius
-open Binary R1CS Finset
+open Binary Finset
 open scoped Classical
 
 variable {H F : Type} [Field F] [Fintype F] [CharP F 2] {N k : ℕ} (B : Basis F)

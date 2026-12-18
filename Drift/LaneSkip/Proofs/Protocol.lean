@@ -1,6 +1,6 @@
 module
 
-public import Drift.Sumcheck.LaneSkip
+public import Drift.LaneSkip.Protocol
 public import Drift.Sumcheck.Proofs.Protocol
 
 @[expose] public section

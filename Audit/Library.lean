@@ -19,7 +19,8 @@ import Drift.Oracle.Probe
 import Drift.Oracle.Rename
 import Drift.Oracle.Table
 import Drift.Probability.Draw
-import Drift.Sumcheck.Inner
+import Drift.Frobenius.Protocol
+import Drift.LaneSkip.Protocol
 
 /-! Inspect the public definitions in isolation. Private imports count too. -/
 open Lean

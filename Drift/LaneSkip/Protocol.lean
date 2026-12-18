@@ -1,6 +1,6 @@
 module
 
-public import Drift.Sumcheck.Constraints
+public import Drift.LaneSkip.Interpolation
 public import Drift.Sumcheck.Protocol
 
 @[expose] public section
