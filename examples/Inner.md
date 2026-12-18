@@ -46,7 +46,7 @@ Only $c_0$ holds the initial target. The other offsets start at zero.
 With $2s$ active slots, split the residual as $L+\phi^s(U)$, where the
 upper half starts its exponents again at zero. The prover sends a proposed
 $U$ called $m$. After the fresh challenge $r$, the verifier
-[combines each pair](../library/Review/Frobenius.lean#L27) with multiplier $\phi^{-j}(r)$.
+[combines each pair](../library/Review/Library/Frobenius.lean#L27) with multiplier $\phi^{-j}(r)$.
 It adds $rm$ to offset zero and $m^2$ to offset $s-1$. At $s=1$ both
 additions go to the same offset. The [new residual](Proofs/FrobeniusAlgebra.lean#L121) is
 

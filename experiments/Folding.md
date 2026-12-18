@@ -1,8 +1,8 @@
 # A scalar boundary for the binary fold
 
-Every boundary has one [potential](../library/Core.lean#L46). Its [drift](../library/Core.lean#L131) is the expected change in potential. The expression bounding drift may depend on the final log. Averaging it in stages preserves information about adaptive retries.
+Every boundary has one [potential](../library/Review/Framework/Reduction.lean#L24). Its [drift](../library/Review/Framework/Soundness.lean#L21) is the expected change in potential. The expression bounding drift may depend on the final log. Averaging it in stages preserves information about adaptive retries.
 
-DriftLab proves [composition](../library/Theorems.lean#L130) and the [endpoint guarantee](../library/Theorems.lean#L176). The [four-fold knowledge theorem](FourFolds.lean#L64) now has an
+DriftLab proves [composition](../library/Proofs/Framework/Theorems.lean#L125) and the [endpoint guarantee](../library/Proofs/Framework/Theorems.lean#L140). The [four-fold knowledge theorem](FourFolds.lean#L64) now has an
 [adaptive proof](FourAdaptive.lean) and a [disclosure proof](FourRecovery.lean).
 The discussion below records the motivating calculation and other possible
 protocols. For the implemented handling of out-of-order keys, see
@@ -34,7 +34,7 @@ The difference is signed. For a particular attempt we will upper-bound it by a *
 
 ## Averaging one query at a time
 
-Write $C\preceq D$ if every adaptive algorithm has $\mathbb E[C(L)]\le\mathbb E[D(L)]$ when each fresh oracle answer is uniform on its output type. [Sound.mono](../library/Theorems.lean#L57) turns a proof of `Sound R C` into one of `Sound R D`. Addition preserves this order, so the expressions can be simplified before or after composing reductions.
+Write $C\preceq D$ if every adaptive algorithm has $\mathbb E[C(L)]\le\mathbb E[D(L)]$ when each fresh oracle answer is uniform on its output type. [Sound.mono](../library/Proofs/Framework/Theorems.lean#L52) turns a proof of `Sound R C` into one of `Sound R D`. Addition preserves this order, so the expressions can be simplified before or after composing reductions.
 
 For each distinct queried key $k$, let $h_k$ be the history just before its first answer $a_k$. Let $X(h,k,a)\ge0$ be a function fixed before that answer. It may maximize over candidates that could be selected later. Write
 
@@ -49,7 +49,7 @@ $$
 =\mathbb E\sum_{k\text{ queried}} G(h_k,k).
 $$
 
-Condition at the point where the algorithm has decided to ask the question. The remaining algorithm can stop, return to earlier branches, or select its output using later answers. [Algo.expect_sumFresh](../library/Theorems.lean#L30) proves this identity for the chronological log. Repeated keys contribute zero to both increments. Include the verifier's queries.
+Condition at the point where the algorithm has decided to ask the question. The remaining algorithm can stop, return to earlier branches, or select its output using later answers. [Algo.expect_sumFresh](../library/Proofs/Framework/Theorems.lean#L25) proves this identity for the chronological log. Repeated keys contribute zero to both increments. Include the verifier's queries.
 
 Now suppose one parent answer $p$ enables keys $k$ with distinct labels $b$. Suppose $G(h_k,k)\le g(p,b)$ uniformly over intervening histories, with the function $b\mapsto g(p,b)$ determined when the parent answer arrives. Give each new child key a nonnegative allowance $c$. Define
 
@@ -57,7 +57,7 @@ $$
 D(p)=\sum_{b\text{ legal at }p}(g(p,b)-c)_+.
 $$
 
-When the parent assignment holds, the sum of the conditional means of the children actually tried is at most $c$ times their count plus $D(p)$. [sum_le_add_excess](../library/Theorems.lean#L45) uses the fact that each label can contribute its excess at most once. Combining this deterministic inequality with the identity above gives
+When the parent assignment holds, the sum of the conditional means of the children actually tried is at most $c$ times their count plus $D(p)$. [sum_le_add_excess](../library/Proofs/Framework/Theorems.lean#L40) uses the fact that each label can contribute its excess at most once. Combining this deterministic inequality with the identity above gives
 
 $$
 \sum_{\rm children\ tried} X

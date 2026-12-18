@@ -1,9 +1,9 @@
 # Reviewing a reduction
 
-If you are reviewing the high-level Recovery application, use the
-[verifier definitions](library/Review/README.md). The rest of this guide
-covers Drift’s standalone claims, including the hypotheses imposed on
-each continuation.
+Start with the [framework](library/Review/Framework/README.md) for the general
+composition and extraction results, or the [library](library/Review/Library/README.md)
+for a particular construction. This guide covers standalone claims, including
+the hypotheses imposed on each continuation.
 
 For the [composed inner reduction](examples/Inner.md), follow the bit functional
 through seven Frobenius rounds to a single packed word functional. The knowledge
@@ -57,14 +57,14 @@ uses `claim s m` to interpret that state as a polynomial equality with pending c
 The verifier gets the remainder and quotient as the message. It can carry the
 new claim forward without computing the slice.
 
-The submitted proof contains [prover messages](library/Review/Oracle.lean#L60).
-The [transcript](library/Transcript.lean#L10) records one branch, including the
-reconstructed challenges. The [log](library/Review/Oracle.lean#L28) includes fresh queries
+The submitted proof contains [prover messages](library/Review/Framework/Oracle.lean#L72).
+The [transcript](library/Review/Framework/Transcript.lean#L10) records one branch, including the
+reconstructed challenges. The [log](library/Review/Framework/Oracle.lean#L28) includes fresh queries
 from every branch the adversary tried and from verification.
 
 ## What is a query?
 
-In [Oracle](library/Review/Oracle.lean#L12), read `Q` as `Query` and `O` as `Answer`.
+In [Oracle](library/Review/Framework/Oracle.lean#L12), read `Q` as `Query` and `O` as `Answer`.
 
 ```lean
 q : Query                 -- a complete input
@@ -79,31 +79,31 @@ For standalone Identity, `Query` is the claim and `Answer _` is always `F`.
 complete input. Changing just the nonce `i` gives a different key with the
 same answer type. Two different keys may still get equal answers.
 
-[Entry](library/Review/Oracle.lean#L23) stores the dependent pair of input and answer.
-[Algo.expect](library/Review/Oracle.lean#L45) averages over a uniform answer the first
+[Entry](library/Review/Framework/Oracle.lean#L23) stores the dependent pair of input and answer.
+[Algo.expect](library/Review/Framework/Oracle.lean#L57) averages over a uniform answer the first
 time it sees each key. The log implements a partially sampled function.
 
 ## Shared definitions
 
-- [Core](library/Core.lean#L37) defines boundaries, reductions and
-  [composition](library/Core.lean#L80). [Reduction.verify](library/Core.lean#L117)
+- [Reduction](library/Review/Framework/Reduction.lean#L15) defines boundaries, reductions and
+  [composition](library/Review/Framework/Reduction.lean#L58). [Reduction.verify](library/Review/Framework/Reduction.lean#L95)
   runs `reduce` on the submitted messages and applies the final boundary predicate.
 - [Interpolation](library/Interpolation.lean#L15) defines the grid, degree
   restriction, coordinate order, zero defaults, value, division pair and slice.
   These definitions determine the meaning of the claim.
-- [Transcript.point](library/Transcript.lean#L20) keys a challenge by the
+- [Transcript.point](library/Review/Framework/Transcript.lean#L20) keys a challenge by the
   statement, previous messages and challenges, and current message.
   [Standalone Identity](examples/Identity.lean#L41) uses the whole claim as its key.
 
 ## Security
 
-[KnowledgeSound](library/Core.lean#L146) fixes the relation, verifier, extractor
+[KnowledgeSound](library/Review/Framework/Knowledge.lean#L14) fixes the relation, verifier, extractor
 and bound before quantifying over adversaries. Failure means acceptance without
 extracting a valid witness. [Identity](examples/Identity.lean#L45) and
 [EvalCheck](examples/EvalCheck.lean#L69) always extract `some ()`, so failure is
 exactly acceptance of a false claim.
 
-The [experiment](library/Review/Oracle.lean#L19) lets a terminating adversary query
+The [experiment](library/Review/Framework/Oracle.lean#L19) lets a terminating adversary query
 adaptively before choosing the statement and proof. The verifier shares the log.
 Each new key gets a uniform answer. The failure bound is the expectation of
 `log.length * (d − 1) / |F|` with subtraction in ℕ. The length counts each distinct key once,
@@ -118,7 +118,7 @@ reading the protocols.
 ## One stage of binary folding
 
 Read [stage](examples/Folding.lean#L106), [round](examples/Folding.lean#L81)
-and [advance](library/Review/Folding.lean#L68) in that order. The stage takes a
+and [advance](library/Review/Library/Folding.lean#L68) in that order. The stage takes a
 public weighted sum claim. The honest prover also has the original table.
 The stage ends with equations on a single column. The optional
 [disclosure](examples/Disclosure.lean#L33) checks them against one disclosed column.
@@ -129,11 +129,11 @@ The ordinary sumcheck advances to `g(r)`. Each anchor advances to its own
 `y + (r − a) δ`. Each fresh pair gives its own `(1 − r) u + r v`.
 These equations must refer to the same folded table.
 
-[State.anchors](library/Review/Folding.lean#L42) derives every point from its entry
+[State.anchors](library/Review/Library/Folding.lean#L42) derives every point from its entry
 point by dropping the coordinates already folded. The state stores just the
 current values alongside the original pins.
 
-Only [State.ready](library/Review/Folding.lean#L46) batches equations. At the
+Only [State.ready](library/Review/Library/Folding.lean#L46) batches equations. At the
 start of a fold it adds the previous fresh equations, with independent
 weights, to both sides of the ordinary sum. It never reads the anchors.
 The prover binds the cubic and slopes before seeing the fresh points,
@@ -161,7 +161,7 @@ still fails. The same two false fresh values also fail at exit.
 
 ### Definitions worth reviewing
 
-- [Binary](library/Review/Binary.lean) defines multilinear evaluation and the
+- [Binary](library/Review/Library/Binary.lean) defines multilinear evaluation and the
   concrete claim `Σ (q x² + l x) = target` with public coefficient tables.
   Three fields encode a cubic whose endpoints sum to the target. The
   implementation computes the algebra directly. It makes no performance
@@ -253,7 +253,7 @@ decoder from determination. No efficient decoding algorithm is claimed.
 
 ### Weight choices and the boundary with the inner proof
 
-[Binary.Sum](library/Review/Binary.lean) has public coefficient tables for squares
+[Binary.Sum](library/Review/Library/Binary.lean) has public coefficient tables for squares
 and linear terms. A packed linear functional can use zero square coefficients.
 This interface does not implement a general product of two different maps.
 The cubic is evaluated directly. The 10 anchors remain separate, and only
@@ -281,7 +281,7 @@ The current theorem does not assert that link or a Rust implementation.
 
 ## Optional Fiat–Shamir application
 
-The [compression domain](library/Review/Compression.lean) fixes the ideal oracle widths.
+The [compression domain](library/Review/Library/Compression.lean) fixes the ideal oracle widths.
 [Blake3](library/FiatShamir/Blake3.lean) specifies framing and accounting. The 128-bit challenge
 overlaps the 256-bit state. The [application](examples/FiatShamir.lean)
 encodes EvalCheck coefficients and instantiates the same reduction with this
