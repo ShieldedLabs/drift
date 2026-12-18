@@ -1,7 +1,7 @@
 module
 
+public import library.Review.Constraints
 public import examples.Sumcheck
-public import Mathlib.LinearAlgebra.Lagrange
 
 @[expose] public section
 /-! Reduce 64 zero claims to ordinary sumcheck. Each lane has three private
@@ -12,9 +12,6 @@ namespace DriftLab.LaneSkip
 open Binary Polynomial
 open scoped Classical
 
-abbrev Nodes (F : Type) := (Fin 64 ⊕ Fin 63) ↪ F
-abbrev Message (F : Type) := Fin 63 → F
-abbrev Input (H F : Type) (b : ℕ) := H × (Fin b → F)
 abbrev Request (H F : Type) (b : ℕ) := Input H F b × Message F
 abbrev Query (H F : Type) [Field F] (b : ℕ) := Sumcheck.Query (H × F) F b (Request H F b)
 
@@ -26,14 +23,6 @@ variable {H W F : Type} [Field F] {b : ℕ} (nodes : Nodes F) (src : Source H W 
 
 def statement (x : Input H F b) (w : W) :=
   w = src.fixed x.1 ∧ ∀ i, (src.lanes x.1 w i).sum x.2 = 0
-
-def lane : Fin 64 ↪ F := ⟨fun i => nodes (.inl i), fun _ _ h => Sum.inl.inj (nodes.injective h)⟩
-
-def extend (v : Fin 64 → F) : F[X] := Lagrange.interpolate Finset.univ (lane nodes) v
-
-/-- Interpolate zero on all lanes and the submitted values on the other nodes. -/
-def proposed (m : Message F) : F[X] :=
-  Lagrange.interpolate Finset.univ nodes (Sum.elim (fun _ => 0) m)
 
 def polys (x : Input H F b) (w : W) : Sumcheck.Tables F[X] b :=
   let t := src.lanes x.1 w

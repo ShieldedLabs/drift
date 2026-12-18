@@ -1,7 +1,7 @@
 # Sumcheck and the univariate skip
 
-Start with [plain sumcheck](Sumcheck.lean#L163) or [the composition with the skip](LaneSkip.lean#L94).
-Each has a [reduction bound](Sumcheck.lean#L171) and a [knowledge theorem](LaneSkip.lean#L111)
+Start with [plain sumcheck](Sumcheck.lean#L136) or [the composition with the skip](LaneSkip.lean#L83).
+Each has a [reduction bound](Sumcheck.lean#L144) and a [knowledge theorem](LaneSkip.lean#L100)
 for any sound continuation. The continuation must check the terminal evaluation
 against the same witness and supply its extractor. The [binary R1CS reduction](R1CS.md) carries an additional copy check through
 these rounds and batches the terminal evaluations into one bit functional.
@@ -18,23 +18,23 @@ assumption. No commitment construction is included.
 ## Plain sumcheck
 
 The witness supplies tables $A,B,C$ indexed by $b$ bits. Given a public
-point $y$ and target $s$, the [claim](Sumcheck.lean#L154) is
+point $y$ and target $s$, the [claim](Sumcheck.lean#L127) is
 
 $$
 s=\sum_{i\in\{0,1\}^b}\mathrm{eq}(y,i)\big(A_iB_i+C_i\big).
 $$
 
 The equality weight factors across coordinates. Write $e(y,r)=(1-y)(1-r)+yr$.
-Initially the scale is one. Each [round](Sumcheck.lean#L115) handles the first
+Initially the scale is one. Each [round](Sumcheck.lean#L88) handles the first
 remaining coordinate, whose weight parameter is $y_0$.
 
 1. The prover sends two coefficients $a,d$. The verifier reconstructs
    $g(X)=s-y_0(a+d)+aX+dX^2$. This enforces $(1-y_0)g(0)+y_0g(1)=s$.
 2. The oracle samples $r$ uniformly where $e(y_0,r)\ne0$.
-3. The [verifier](Sumcheck.lean#L81) appends $r$ to the path, removes
+3. The [verifier](../library/Review/Sumcheck.lean#L36) appends $r$ to the path, removes
    $y_0$, multiplies the scale by $e(y_0,r)$ and sets $s'=e(y_0,r)g(r)$.
 
-The [actual quadratic](Sumcheck.lean#L70) folds each of the three tables
+The [actual quadratic](Sumcheck.lean#L50) folds each of the three tables
 at $X$, uses the remaining weights and includes the incoming scale.
 Agreement at $r$ therefore gives exactly the next assertion. After $b$ rounds,
 the [terminal assertion](Proofs/Sumcheck.lean#L75) is
@@ -48,13 +48,13 @@ interpolation of that table along the path. The scale is nonzero by construction
 
 ## Optional skip
 
-[The input](LaneSkip.lean#L27) asserts the weighted sum is zero in each
+[The input](LaneSkip.lean#L24) asserts the weighted sum is zero in each
 of 64 lanes. Interpolating each table entry across the lanes gives degree
 at most 63, so the weighted sum of products plus the third table has
 degree at most 126. The prover sends 63 values at extra nodes. Together
-with 64 prescribed zeros these specify the [proposed polynomial](LaneSkip.lean#L35).
+with 64 prescribed zeros these specify the [proposed polynomial](../library/Review/Constraints.lean#L28).
 One uniform point outside the lanes produces the ordinary sumcheck target.
-The [new handle](LaneSkip.lean#L61) includes this point and retains the original witness.
+The [new handle](LaneSkip.lean#L50) includes this point and retains the original witness.
 
 ## What the bounds count
 

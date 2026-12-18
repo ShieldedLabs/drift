@@ -12,20 +12,7 @@ noncomputable section
 namespace DriftLab.Binary
 open scoped Classical
 
-inductive Path (F : Type) (b : ℕ) : ℕ → Type where
-  | start : Path F b b
-  | push {n : ℕ} : Path F b (n+1) → F → Path F b n
-
-variable {F I V : Type} [Field F] {b m n : ℕ}
-
-def Path.apply [AddCommGroup V] [Module F V] : {n : ℕ} → Path F b n → Cube b V → Cube n V
-  | _, .start, t => t
-  | _, .push p r, t => fold r (p.apply t)
-
-/-- Drop the coordinates already consumed by the path. -/
-def Path.project : {n : ℕ} → Path F b n → Point F m b → Point F m n
-  | _, .start, z => z
-  | _, .push p _, z => (Fin.tail (p.project z).1, (p.project z).2)
+variable {F I : Type} [Field F] {b m n : ℕ}
 
 structure View (F : Type) [Field F] (I : Type) (m b : ℕ) where
   encode : Cube m F →ₗ[F] (I → F)

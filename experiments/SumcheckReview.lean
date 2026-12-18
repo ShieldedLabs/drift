@@ -16,11 +16,17 @@ open Lean
 run_cmd
   let env ← getEnv
   for (m, allowed) in [
+      (`library.Review.Binary, []),
+      (`library.Review.Sumcheck, [`library.Review.Binary]),
+      (`library.Review.Constraints, [`library.Review.Sumcheck]),
+      (`library.Review.Frobenius, []),
+      (`library.Binary, [`library.Review.Binary]),
+      (`library.Agreement, [`library.Binary]),
       (`examples.BoundIdentity, [`examples.Identity]),
-      (`examples.Sumcheck, [`examples.BoundIdentity, `library.Agreement, `library.Lemmas]),
-      (`examples.LaneSkip, [`examples.Sumcheck]),
+      (`examples.Sumcheck, [`library.Review.Sumcheck, `examples.BoundIdentity, `library.Agreement, `library.Lemmas]),
+      (`examples.LaneSkip, [`examples.Sumcheck, `library.Review.Constraints]),
       (`examples.R1CS, [`examples.LaneSkip]),
-      (`examples.Frobenius, [`examples.R1CS]),
+      (`examples.Frobenius, [`examples.R1CS, `library.Review.Frobenius]),
       (`examples.Inner, [`examples.Frobenius])] do
     let some idx := env.getModuleIdx? m | throwError m!"missing module {m}"
     for dep in env.header.moduleData[idx.toNat]!.imports do

@@ -13,11 +13,12 @@ open Lean
 run_cmd
   let env ← getEnv
   for (m, allowed) in [
-      (`library.Core, []), (`library.Interpolation, []),
+      (`library.Review.Oracle, []), (`library.Review.Compression, []),
+      (`library.Core, [`library.Review.Oracle]), (`library.Interpolation, []),
       (`library.Transcript, [`library.Core]),
       (`examples.Identity, [`library.Core]),
       (`examples.EvalCheck, [`examples.Identity, `library.Interpolation, `library.Transcript]),
-      (`library.FiatShamir.Blake3, [`library.Core]),
+      (`library.FiatShamir.Blake3, [`library.Core, `library.Review.Compression]),
       (`examples.FiatShamir, [`examples.EvalCheck, `library.FiatShamir.Blake3])] do
     let some idx := env.getModuleIdx? m | throwError m!"missing module {m}"
     for dep in env.header.moduleData[idx.toNat]!.imports do

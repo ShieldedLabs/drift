@@ -2,7 +2,7 @@
 
 Read the [composition](Inner.lean#L41), [security statements](Inner.lean#L50)
 and [proof](Proofs/Inner.lean#L13). The first stage is the
-[R1CS reduction](R1CS.md). The second is the [Frobenius switch](Frobenius.lean#L117).
+[R1CS reduction](R1CS.md). The second is the [Frobenius switch](Frobenius.lean#L96).
 They share one oracle log, including abandoned attempts.
 
 ## What is proved
@@ -10,7 +10,7 @@ They share one oracle log, including abandoned attempts.
 The input requires a Boolean witness satisfying the public prefix, affine
 unit, multiplication and copy checks. The handle fixes those bits before
 any oracle answers. The output is a handle, a public vector $q$ and a target
-$v$ for $N$ packed words. [Its relation](Frobenius.lean#L45) requires
+$v$ for $N$ packed words. [Its relation](Frobenius.lean#L41) requires
 
 $$
 W=\operatorname{pack}(\operatorname{fixed}(h)),\qquad
@@ -29,7 +29,7 @@ up to this point unchanged.
 
 In a field of size $2^{128}$ let $\phi(x)=x^2$ and
 $\operatorname{Tr}(x)=\sum_{j=0}^{127}\phi^j(x)$. The
-[basis assumption](Frobenius.lean#L22) is
+[basis assumption](Frobenius.lean#L20) is
 $\operatorname{Tr}(\tau_i e_j)=[i=j]$. Bit $128u+j$ has coefficient $D_{u,j}$
 and contributes $e_j$ to word $W_u$ when set. Lean proves
 [both packing identities](Proofs/FrobeniusAlgebra.lean#L28).
@@ -46,7 +46,7 @@ Only $c_0$ holds the initial target. The other offsets start at zero.
 With $2s$ active slots, split the residual as $L+\phi^s(U)$, where the
 upper half starts its exponents again at zero. The prover sends a proposed
 $U$ called $m$. After the fresh challenge $r$, the verifier
-[combines each pair](Frobenius.lean#L76) with multiplier $\phi^{-j}(r)$.
+[combines each pair](../library/Review/Frobenius.lean#L27) with multiplier $\phi^{-j}(r)$.
 It adds $rm$ to offset zero and $m^2$ to offset $s-1$. At $s=1$ both
 additions go to the same offset. The [new residual](Proofs/FrobeniusAlgebra.lean#L121) is
 

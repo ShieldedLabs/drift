@@ -1,9 +1,9 @@
 module
 
+public import library.Review.Sumcheck
 public import examples.BoundIdentity
 public import library.Agreement
 public import library.Lemmas
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 @[expose] public section
 /-! Equality-weighted quadratic sumcheck. The public input is a handle, a point
@@ -35,18 +35,6 @@ def Tables.atPath (t : Tables F b) (p : Path F b n) : Tables F n :=
 def Tables.sum (t : Tables F n) (y : Fin n → F) :=
   ∑ i, basis y i * (t.a i * t.b i + t.c i)
 
-def eqWeight (y r : F) := (1-y)*(1-r) + y*r
-
-structure State (H F : Type) [Field F] (b n : ℕ) where
-  handle : H
-  path : Path F b n
-  y : Fin n → F
-  scale : F
-  target : F
-  nonzero : scale ≠ 0
-
-def start (h : H) (y : Fin b → F) (s : F) : State H F b b := ⟨h,.start,y,1,s,one_ne_zero⟩
-
 variable (src : Source H W F b)
 
 def holds (x : State H F b n) (w : W) :=
@@ -55,14 +43,6 @@ def holds (x : State H F b n) (w : W) :=
 
 abbrev boundary (O : E → Type) (n : ℕ) : Boundary O :=
   .input (holds (n := n) src) W
-
-/-- Send only the linear and quadratic coefficients. Recover the constant
-from (1-y)g(0) + yg(1) = target. In characteristic two subtraction is addition. -/
-abbrev Message (F : Type) := F × F
-abbrev Request (H F : Type) [Field F] (b n : ℕ) := State H F b (n+1) × Message F
-
-def proposed (x : State H F b (n+1)) (m : Message F) : F[X] :=
-  C (x.target - x.y 0 * (m.1 + m.2)) + C m.1 * X + C m.2 * X^2
 
 def line (t : Cube (n+1) F) (i : Bits n) : F[X] :=
   C (side false t i) + C (side true t i - side false t i) * X
@@ -77,13 +57,6 @@ def comparison (n : ℕ) : BoundIdentity.Test (Request H F b n) W F where
   proposed k := proposed k.1 k.2
   actual k := actual src k.1
   keep k := src.keep k.1.handle
-
-def advance (k : Request H F b n) (r : {r : F // eqWeight (k.1.y 0) r ≠ 0}) :
-    State H F b n :=
-  let x := k.1
-  let e := eqWeight (x.y 0) r.val
-  ⟨x.handle,x.path.push r.val,Fin.tail x.y,x.scale * e,e * (proposed x k.2).eval r.val,
-    mul_ne_zero x.nonzero r.property⟩
 
 /-- Distinct round numbers have disjoint keys. E reserves a separate family
 of queries for a preceding reduction. Use Empty for ordinary sumcheck. -/

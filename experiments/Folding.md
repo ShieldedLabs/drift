@@ -1,6 +1,6 @@
 # A scalar boundary for the binary fold
 
-Every boundary has one [potential](../library/Core.lean#L92). Its [drift](../library/Core.lean#L182) is the expected change in potential. The expression bounding drift may depend on the final log. Averaging it in stages preserves information about adaptive retries.
+Every boundary has one [potential](../library/Core.lean#L46). Its [drift](../library/Core.lean#L131) is the expected change in potential. The expression bounding drift may depend on the final log. Averaging it in stages preserves information about adaptive retries.
 
 DriftLab proves [composition](../library/Theorems.lean#L130) and the [endpoint guarantee](../library/Theorems.lean#L176). The [four-fold knowledge theorem](FourFolds.lean#L64) now has an
 [adaptive proof](FourAdaptive.lean) and a [disclosure proof](FourRecovery.lean).

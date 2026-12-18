@@ -4,7 +4,7 @@ Drift is a Lean library for composing knowledge-soundness proofs against adaptiv
 
 ## Start here
 
-* [Reduction and sequential composition](library/Core.lean#L95) define the verifier, prover and extractor. `R.compose S` runs the verifiers in order and the extractors in reverse.
+* [Reduction and sequential composition](library/Core.lean#L49) define the verifier, prover and extractor. `R.compose S` runs the verifiers in order and the extractors in reverse.
 * [Scoped invocation](library/Invocation.lean) lets a caller keep state while an inner reduction runs. Both use the same oracle.
 * [Soundness](library/Theorems.lean#L130) proves that the costs add. The [review guide](REVIEW.md) lists assumptions and proof entry points.
 

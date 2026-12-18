@@ -1,7 +1,7 @@
 # Binary R1CS to one unpacked bit functional
 
-Read the [statement](R1CS.lean#L37), [output](R1CS.lean#L80),
-[protocol](R1CS.lean#L156) and [security claims](R1CS.lean#L176).
+Read the [statement](R1CS.lean#L33), [output](R1CS.lean#L72),
+[protocol](R1CS.lean#L143) and [security claims](R1CS.lean#L163).
 The [composition proof](Proofs/R1CS.lean#L271) uses one shared oracle log.
 
 ## What the continuation must establish
@@ -47,7 +47,7 @@ A+\beta B+\gamma e C+\delta K
 = a+\beta b+\gamma(S+eab).
 $$
 
-The left side is linear in the bits. [Transpose](R1CS.lean#L99) evaluates
+The left side is linear in the bits. [Transpose](R1CS.lean#L86) evaluates
 it on each unit vector to obtain $D$. The [contraction theorem](Proofs/R1CSAlgebra.lean#L66)
 proves the equation for arbitrary witness bits. If the affine difference
 vanishes identically, then $A=a$, $B=b$, $S=e(AB+C)$ and $K=0$.

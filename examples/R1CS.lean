@@ -24,10 +24,6 @@ structure Instance (H : Type) (n p t : ℕ) where
 variable {H F : Type} [Field F] {n p t : ℕ} (I : Instance H n p t)
   (fixed : H → Bits n) (nodes : LaneSkip.Nodes F)
 
-def parity (w : Bits n) (l : List (Fin n)) := l.foldr (fun j b => w j ^^ b) false
-
-def bit (v : Bool) : F := if v then 1 else 0
-
 def publicHolds (h : H) (w : Bits n) :=
   w ⟨0,lt_of_le_of_lt (Nat.zero_le _) I.lastPublic.isLt⟩ = true ∧
   ∀ j ≤ I.lastPublic, w j = I.publicBits h j
@@ -38,10 +34,6 @@ def statement (h : H) (w : Bits n) :=
   bound I fixed h w ∧
   (∀ i j, (parity w (I.a i j) && parity w (I.b i j)) = parity w (I.c i j)) ∧
   (∀ i j, parity w (I.copy i j) = false)
-
-abbrev Input (H F : Type) (b : ℕ) := LaneSkip.Input H F b
-abbrev Terminal (H F : Type) [Field F] (b : ℕ) :=
-  Sumcheck.State (Input H F b × F) F b 0
 
 def lanes (w : Bits n) (i : Fin 64) : Sumcheck.Tables F (p+t) :=
   ⟨fun j => bit (parity w (I.a i j)),
@@ -80,8 +72,6 @@ structure Functional (H F : Type) (n : ℕ) where
 def linear (d : Functional H F n) (w : Bits n) :=
   bound I fixed d.handle w ∧ (∑ j, d.coeff j * bit (w j)) = d.value
 
-abbrev Mix (F : Type) := Fin 3 → F
-
 def values (x : Terminal H F (p+t)) (w : Bits n) :=
   (LaneSkip.evaluate nodes (lanes I w) x.handle.2).atPath x.path
 
@@ -89,9 +79,6 @@ def lhs (x : Terminal H F (p+t)) (r : Mix F) (w : Bits n) :=
   let v := values I nodes x w
   v.a default + r 0 * v.b default + r 1 * (x.scale * v.c default) +
     r 2 * copyValue I nodes x.handle.1 x.handle.2 w
-
-def rhs {b : ℕ} (x : Terminal H F b) (m : F × F) (r : Mix F) :=
-  m.1 + r 0 * m.2 + r 1 * (x.target + x.scale * (m.1 * m.2))
 
 def unitBit (j : Fin n) : Bits n := fun k => decide (k = j)
 

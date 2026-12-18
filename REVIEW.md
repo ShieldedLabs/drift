@@ -12,7 +12,7 @@ For equality-weighted quadratic sumcheck, see [Sumcheck and the univariate skip]
 It follows a fixed private witness through the reduction and states the knowledge
 bound for any sound continuation checking the terminal evaluation.
 
-For the high-level binary stage, start at [Folding.stage](examples/Folding.lean#L167).
+For the high-level binary stage, start at [Folding.stage](examples/Folding.lean#L106).
 The [folding review below](#one-stage-of-binary-folding) separates the protocol,
 the local bounds, the adaptive knowledge theorem and the remaining binding issue.
 
@@ -52,14 +52,14 @@ uses `claim s m` to interpret that state as a polynomial equality with pending c
 The verifier gets the remainder and quotient as the message. It can carry the
 new claim forward without computing the slice.
 
-The submitted proof contains [prover messages](library/Core.lean#L139).
+The submitted proof contains [prover messages](library/Review/Oracle.lean#L60).
 The [transcript](library/Transcript.lean#L10) records one branch, including the
-reconstructed challenges. The [log](library/Core.lean#L34) includes fresh queries
+reconstructed challenges. The [log](library/Review/Oracle.lean#L28) includes fresh queries
 from every branch the adversary tried and from verification.
 
 ## What is a query?
 
-In [Core](library/Core.lean#L18), read `Q` as `Query` and `O` as `Answer`.
+In [Oracle](library/Review/Oracle.lean#L12), read `Q` as `Query` and `O` as `Answer`.
 
 ```lean
 q : Query                 -- a complete input
@@ -74,14 +74,14 @@ For standalone Identity, `Query` is the claim and `Answer _` is always `F`.
 complete input. Changing just the nonce `i` gives a different key with the
 same answer type. Two different keys may still get equal answers.
 
-[Entry](library/Core.lean#L29) stores the dependent pair of input and answer.
-[Algo.expect](library/Core.lean#L63) averages over a uniform answer the first
+[Entry](library/Review/Oracle.lean#L23) stores the dependent pair of input and answer.
+[Algo.expect](library/Review/Oracle.lean#L45) averages over a uniform answer the first
 time it sees each key. The log implements a partially sampled function.
 
 ## Shared definitions
 
-- [Core](library/Core.lean#L83) defines boundaries, reductions and
-  [composition](library/Core.lean#L126). [Reduction.verify](library/Core.lean#L168)
+- [Core](library/Core.lean#L37) defines boundaries, reductions and
+  [composition](library/Core.lean#L80). [Reduction.verify](library/Core.lean#L117)
   runs `reduce` on the submitted messages and applies the final boundary predicate.
 - [Interpolation](library/Interpolation.lean#L15) defines the grid, degree
   restriction, coordinate order, zero defaults, value, division pair and slice.
@@ -92,13 +92,13 @@ time it sees each key. The log implements a partially sampled function.
 
 ## Security
 
-[KnowledgeSound](library/Core.lean#L197) fixes the relation, verifier, extractor
+[KnowledgeSound](library/Core.lean#L146) fixes the relation, verifier, extractor
 and bound before quantifying over adversaries. Failure means acceptance without
 extracting a valid witness. [Identity](examples/Identity.lean#L45) and
 [EvalCheck](examples/EvalCheck.lean#L69) always extract `some ()`, so failure is
 exactly acceptance of a false claim.
 
-The [experiment](library/Core.lean#L25) lets a terminating adversary query
+The [experiment](library/Review/Oracle.lean#L19) lets a terminating adversary query
 adaptively before choosing the statement and proof. The verifier shares the log.
 Each new key gets a uniform answer. The failure bound is the expectation of
 `log.length * (d − 1) / |F|` with subtraction in ℕ. The length counts each distinct key once,
@@ -112,8 +112,8 @@ reading the protocols.
 
 ## One stage of binary folding
 
-Read [stage](examples/Folding.lean#L167), [round](examples/Folding.lean#L142)
-and [advance](examples/Folding.lean#L108) in that order. The stage takes a
+Read [stage](examples/Folding.lean#L106), [round](examples/Folding.lean#L81)
+and [advance](library/Review/Folding.lean#L68) in that order. The stage takes a
 public weighted sum claim. The honest prover also has the original table.
 The stage ends with equations on a single column. The optional
 [disclosure](examples/Disclosure.lean#L33) checks them against one disclosed column.
@@ -124,11 +124,11 @@ The ordinary sumcheck advances to `g(r)`. Each anchor advances to its own
 `y + (r − a) δ`. Each fresh pair gives its own `(1 − r) u + r v`.
 These equations must refer to the same folded table.
 
-[State.anchors](examples/Folding.lean#L51) derives every point from its entry
+[State.anchors](library/Review/Folding.lean#L42) derives every point from its entry
 point by dropping the coordinates already folded. The state stores just the
 current values alongside the original pins.
 
-Only [State.ready](examples/Folding.lean#L55) batches equations. At the
+Only [State.ready](library/Review/Folding.lean#L46) batches equations. At the
 start of a fold it adds the previous fresh equations, with independent
 weights, to both sides of the ordinary sum. It never reads the anchors.
 The prover binds the cubic and slopes before seeing the fresh points,
@@ -136,7 +136,7 @@ then the endpoints before trying a nonce. One successful close supplies
 the new `r` and the weights for the next fold. Exhausting the nonce range
 leaves a failed tag. At exit the weight type is `Unit`.
 
-| [Four-fold schedule](examples/Folding.lean#L22) | Fresh equations consumed | Live anchors | New fresh equations |
+| [Four-fold schedule](examples/Folding.lean#L16) | Fresh equations consumed | Live anchors | New fresh equations |
 |---|---:|---:|---:|
 | Fold 1 | 0 | 10 | 3 |
 | Fold 2 | 3 | 10 | 3 |
@@ -156,14 +156,14 @@ still fails. The same two false fresh values also fail at exit.
 
 ### Definitions worth reviewing
 
-- [Binary](library/Binary.lean) defines multilinear evaluation and the
+- [Binary](library/Review/Binary.lean) defines multilinear evaluation and the
   concrete claim `Σ (q x² + l x) = target` with public coefficient tables.
   Three fields encode a cubic whose endpoints sum to the target. The
   implementation computes the algebra directly. It makes no performance
   claim about caching or compact representations of the weights.
 - [Agreement](library/Agreement.lean) fixes a partial word before entry.
   Each position has either the whole tuple or an erasure. A single path
-  acts on both the table and the word. [Boundary](examples/Folding.lean#L76)
+  acts on both the table and the word. [Boundary](examples/Folding.lean#L41)
   separates the current private table from the original witness. Its maximum
   over candidates and choice of a reference are proof definitions. Neither
   the prover nor the extractor enumerates the candidate list.
@@ -223,7 +223,7 @@ Read [Four.Knowledge](experiments/FourFolds.lean#L64) and
 word, the probability of acceptance without extracting a valid table is at
 most the expected number of distinct logged queries divided by $2^{128}$.
 This includes the verifier's fresh queries and all abandoned trials.
-A [valid table](library/Agreement.lean#L45) satisfies the input sum and
+A [valid table](library/Agreement.lean#L32) satisfies the input sum and
 agrees at 17,408 or more positions. The public statement uses a scalar list
 cap of $2^{413}$ at that threshold, determination by any 17,408 positions,
 and a punctured decoder with parameter at most 17,408. The
@@ -248,7 +248,7 @@ decoder from determination. No efficient decoding algorithm is claimed.
 
 ### Weight choices and the boundary with the inner proof
 
-[Binary.Sum](library/Binary.lean) has public coefficient tables for squares
+[Binary.Sum](library/Review/Binary.lean) has public coefficient tables for squares
 and linear terms. A packed linear functional can use zero square coefficients.
 This interface does not implement a general product of two different maps.
 The cubic is evaluated directly. The 10 anchors remain separate, and only
@@ -276,8 +276,8 @@ The current theorem does not assert that link or a Rust implementation.
 
 ## Optional Fiat–Shamir application
 
-The [library](library/FiatShamir/Blake3.lean) defines an ideal oracle with
-BLAKE3 compression widths, framing and accounting. The 128-bit challenge
+The [compression domain](library/Review/Compression.lean) fixes the ideal oracle widths.
+[Blake3](library/FiatShamir/Blake3.lean) specifies framing and accounting. The 128-bit challenge
 overlaps the 256-bit state. The [application](examples/FiatShamir.lean)
 encodes EvalCheck coefficients and instantiates the same reduction with this
 oracle. Review the encoding, statement binding and

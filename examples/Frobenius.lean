@@ -1,7 +1,7 @@
 module
 
+public import library.Review.Frobenius
 public import examples.R1CS
-public import Mathlib.FieldTheory.Perfect
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 @[expose] public section
@@ -15,8 +15,6 @@ open scoped Classical
 
 variable {H F : Type} [Field F] [Fintype F] [CharP F 2] {N k : ℕ}
 
-abbrev phi (j : ℕ) : F ≃+* F := iterateFrobeniusEquiv F 2 j
-
 def trace (x : F) := ∑ r : Fin 128, phi r.val x
 
 structure Basis (F : Type) [Field F] [Fintype F] [CharP F 2] where
@@ -24,8 +22,6 @@ structure Basis (F : Type) [Field F] [Fintype F] [CharP F 2] where
   basis : Fin 128 → F
   dual : Fin 128 → F
   pairing : ∀ i j, trace (dual i * basis j) = if i = j then 1 else 0
-
-abbrev Words (F : Type) (N : ℕ) := Fin N → F
 
 variable (B : Basis F) (fixed : H → Bits (N*128)) (keep : H → Bits (N*128) → Prop)
 
@@ -45,16 +41,6 @@ def bound (h : H) (W : Words F N) :=
 def output (d : Functional H F N) (W : Words F N) :=
   bound B fixed keep d.handle W ∧ ∑ u, d.coeff u * W u = d.value
 
-/-- Definitional doubling lets the type itself track the active slots. -/
-def width : ℕ → ℕ
-  | 0 => 1
-  | j+1 => width j + width j
-
-structure State (H F : Type) (N k : ℕ) where
-  handle : H
-  q : Fin (width k) → Fin N → F
-  c : Fin (width k) → F
-
 def start (d : Functional H F (N*128)) : State H F N 7 where
   handle := d.handle
   q r u := ∑ j, B.dual j * (phi r.val).symm (d.coeff (finProdFinEquiv (u,j)))
@@ -71,13 +57,6 @@ def holds (x : State H F N k) (W : Words F N) :=
 
 def upper (x : State H F N (k+1)) (W : Words F N) :=
   ∑ j : Fin (width k), phi j.val (slot x W (Fin.natAdd (width k) j))
-
-/-- At width two, both corrections contribute to the same slot. -/
-def advance (x : State H F N (k+1)) (m r : F) : State H F N k where
-  handle := x.handle
-  q j u := x.q (j.castAdd (width k)) u + (phi j.val).symm r * x.q (Fin.natAdd (width k) j) u
-  c j := x.c (j.castAdd (width k)) + (phi j.val).symm r * x.c (Fin.natAdd (width k) j)
-    + (if j.val = 0 then r*m else 0) + (if j.val+1 = width k then m^2 else 0)
 
 def result (x : State H F N 0) : Functional H F N := ⟨x.handle,x.q (0 : Fin 1),x.c (0 : Fin 1)⟩
 

@@ -2,7 +2,7 @@
 
 **One real number per boundary is enough for the soundness interface tested here.** Branching works well with conditional expectation. The important choice is what information to condition on and which future choices the prover still controls.
 
-The library defines [potential](../library/Core.lean#L92) and [drift](../library/Core.lean#L182). The [Lean experiment](Conditional.lean) compares the previous formulation, proves a characterization of soundness, and tests a second potential on the same search.
+The library defines [potential](../library/Core.lean#L46) and [drift](../library/Core.lean#L131). The [Lean experiment](Conditional.lean) compares the previous formulation, proves a characterization of soundness, and tests a second potential on the same search.
 
 ## A branch at which the distinction matters
 
@@ -46,7 +46,7 @@ In this alternative proof the first reduction accounts for all tried keys. The s
 
 That is the useful idea in Quirky, §4.2.3, claims 21–22. Weight a continuation by the probability of reaching it, keeping the updated prover state. Quirky also proves that the processes being compared have the same regression behavior. DriftLab needs no regression operator here. Its adversary can simply make another query. Its inductive `Algo` represents well-founded executions. Each new key gets a uniform answer from its finite, nonempty output type. Repeating the same query returns the recorded answer.
 
-**At a reduction boundary**, the current [Sound](../library/Core.lean#L192) compares both sides on the *same final log*, even if later queries revealed something. The boundary can depend on the witness extracted downstream. Its value need not be computable when the prover first traverses that boundary. In particular a scalar boundary value and a conditional expectation at an earlier query prefix serve different roles.
+**At a reduction boundary**, the current [Sound](../library/Core.lean#L141) compares both sides on the *same final log*, even if later queries revealed something. The boundary can depend on the witness extracted downstream. Its value need not be computable when the prover first traverses that boundary. In particular a scalar boundary value and a conditional expectation at an earlier query prefix serve different roles.
 
 ## The scalar interface
 
