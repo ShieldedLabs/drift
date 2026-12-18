@@ -2,7 +2,7 @@
 
 **One real number per boundary is enough for the soundness interface tested here.** Branching works well with conditional expectation. The important choice is what information to condition on and which future choices the prover still controls.
 
-The library defines [potential](../library/Core.lean#L46) and [drift](../library/Core.lean#L131). The [Lean experiment](Conditional.lean) compares the previous formulation, proves a characterization of soundness, and tests a second potential on the same search.
+The library defines [potential](../library/Review/Framework/Reduction.lean#L24) and [drift](../library/Review/Framework/Soundness.lean#L21). The [Lean experiment](Conditional.lean) compares the previous formulation, proves a characterization of soundness, and tests a second potential on the same search.
 
 ## A branch at which the distinction matters
 
@@ -42,11 +42,11 @@ In this alternative proof the first reduction accounts for all tried keys. The s
 
 ## Two different uses of expectation
 
-**At a chronological prefix**, a fixed prover has a remaining algorithm. Condition on the entire history and that continuation. [Algo.expect_bind](../library/Lemmas.lean#L129) proves that running two algorithms in sequence equals averaging the second algorithm's conditional expectation over the first algorithm's output and log. This also accounts for the cache. A known answer selects a branch deterministically.
+**At a chronological prefix**, a fixed prover has a remaining algorithm. Condition on the entire history and that continuation. [Algo.expect_bind](../library/Proofs/Framework/Lemmas.lean#L121) proves that running two algorithms in sequence equals averaging the second algorithm's conditional expectation over the first algorithm's output and log. This also accounts for the cache. A known answer selects a branch deterministically.
 
 That is the useful idea in Quirky, §4.2.3, claims 21–22. Weight a continuation by the probability of reaching it, keeping the updated prover state. Quirky also proves that the processes being compared have the same regression behavior. DriftLab needs no regression operator here. Its adversary can simply make another query. Its inductive `Algo` represents well-founded executions. Each new key gets a uniform answer from its finite, nonempty output type. Repeating the same query returns the recorded answer.
 
-**At a reduction boundary**, the current [Sound](../library/Core.lean#L141) compares both sides on the *same final log*, even if later queries revealed something. The boundary can depend on the witness extracted downstream. Its value need not be computable when the prover first traverses that boundary. In particular a scalar boundary value and a conditional expectation at an earlier query prefix serve different roles.
+**At a reduction boundary**, the current [Sound](../library/Review/Framework/Soundness.lean#L31) compares both sides on the *same final log*, even if later queries revealed something. The boundary can depend on the witness extracted downstream. Its value need not be computable when the prover first traverses that boundary. In particular a scalar boundary value and a conditional expectation at an earlier query prefix serve different roles.
 
 ## The scalar interface
 
@@ -56,9 +56,9 @@ Let \(u(L,x,a)\) and \(v(L,y,b)\) be the input and output values. For every adap
 \mathbb E[v(L,y,b)-u(L,x,a)]\le\mathbb E[f(L)].
 \]
 
-Here \(a\) is the result of extracting from \(b\), with no extraction if \(b\) is absent. The left side is the drift. The function \(f\) on the right is an ordinary expression over the log. [Composition](../library/Theorems.lean#L130) adds the two expressions because exactly the same middle potential occurs once with each sign.
+Here \(a\) is the result of extracting from \(b\), with no extraction if \(b\) is absent. The left side is the drift. The function \(f\) on the right is an ordinary expression over the log. [Composition](../library/Proofs/Framework/Theorems.lean#L125) adds the two expressions because exactly the same middle potential occurs once with each sign.
 
-**Why a rejection cannot pay for a bad acceptance.** Choose the terminal witness on acceptance and choose none on rejection. The standard endpoint values are then both zero on rejection. On acceptance the difference is one precisely if extraction fails to supply a valid witness. [knowledgeBound](../library/Theorems.lean#L176) verifies this directly. Fixing a terminal witness on every path would lose this argument.
+**Why a rejection cannot pay for a bad acceptance.** Choose the terminal witness on acceptance and choose none on rejection. The standard endpoint values are then both zero on rejection. On acceptance the difference is one precisely if extraction fails to supply a valid witness. [knowledgeBound](../library/Proofs/Framework/Theorems.lean#L140) verifies this directly. Fixing a terminal witness on every path would lose this argument.
 
 **What happened to the positive part?** For a scalar \(\Phi\), write \(r=\Phi(\mathrm{none})\) and \(s(b)=\Phi(b)-r\), suppressing the public state and log. The chooser can use its proposed witness or decline it. The better increment on that history is
 

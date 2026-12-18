@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Folding
+public import library.Review.Library.Folding
 public import library.Core
 public import library.Agreement
 public import Mathlib.Data.Finset.Lattice.Fold

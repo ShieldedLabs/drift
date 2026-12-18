@@ -16,17 +16,17 @@ open Lean
 run_cmd
   let env ← getEnv
   checkReviewImports [
-    (`library.Review.Binary, []),
-    (`library.Review.Sumcheck, [`library.Review.Binary]),
-    (`library.Review.Constraints, [`library.Review.Sumcheck]),
-    (`library.Review.Frobenius, []),
-    (`library.Binary, [`library.Review.Binary]),
+    (`library.Review.Library.Binary, []),
+    (`library.Review.Library.Sumcheck, [`library.Review.Library.Binary]),
+    (`library.Review.Library.Constraints, [`library.Review.Library.Sumcheck]),
+    (`library.Review.Library.Frobenius, []),
+    (`library.Binary, [`library.Review.Library.Binary]),
     (`library.Agreement, [`library.Binary]),
     (`examples.BoundIdentity, [`examples.Identity]),
-    (`examples.Sumcheck, [`library.Review.Sumcheck, `examples.BoundIdentity, `library.Agreement, `library.Lemmas]),
-    (`examples.LaneSkip, [`examples.Sumcheck, `library.Review.Constraints]),
+    (`examples.Sumcheck, [`library.Review.Library.Sumcheck, `examples.BoundIdentity, `library.Agreement, `library.Review.Framework.Accounting]),
+    (`examples.LaneSkip, [`examples.Sumcheck, `library.Review.Library.Constraints]),
     (`examples.R1CS, [`examples.LaneSkip]),
-    (`examples.Frobenius, [`examples.R1CS, `library.Review.Frobenius]),
+    (`examples.Frobenius, [`examples.R1CS, `library.Review.Library.Frobenius]),
     (`examples.Inner, [`examples.Frobenius])]
   for (source, claim, proof, kind) in [
       (`examples.Sumcheck, `DriftLab.Sumcheck.Security, `DriftLab.Sumcheck.verified, `DriftLab.Sound),

@@ -31,7 +31,7 @@ remaining coordinate, whose weight parameter is $y_0$.
 1. The prover sends two coefficients $a,d$. The verifier reconstructs
    $g(X)=s-y_0(a+d)+aX+dX^2$. This enforces $(1-y_0)g(0)+y_0g(1)=s$.
 2. The oracle samples $r$ uniformly where $e(y_0,r)\ne0$.
-3. The [verifier](../library/Review/Sumcheck.lean#L36) appends $r$ to the path, removes
+3. The [verifier](../library/Review/Library/Sumcheck.lean#L36) appends $r$ to the path, removes
    $y_0$, multiplies the scale by $e(y_0,r)$ and sets $s'=e(y_0,r)g(r)$.
 
 The [actual quadratic](Sumcheck.lean#L50) folds each of the three tables
@@ -52,7 +52,7 @@ interpolation of that table along the path. The scale is nonzero by construction
 of 64 lanes. Interpolating each table entry across the lanes gives degree
 at most 63, so the weighted sum of products plus the third table has
 degree at most 126. The prover sends 63 values at extra nodes. Together
-with 64 prescribed zeros these specify the [proposed polynomial](../library/Review/Constraints.lean#L28).
+with 64 prescribed zeros these specify the [proposed polynomial](../library/Review/Library/Constraints.lean#L28).
 One uniform point outside the lanes produces the ordinary sumcheck target.
 The [new handle](LaneSkip.lean#L50) includes this point and retains the original witness.
 

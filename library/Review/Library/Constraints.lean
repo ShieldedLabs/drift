@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Sumcheck
+public import library.Review.Library.Sumcheck
 public import Mathlib.LinearAlgebra.Lagrange
 
 @[expose] public section

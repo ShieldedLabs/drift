@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Binary
+public import library.Review.Library.Binary
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 
 @[expose] public section

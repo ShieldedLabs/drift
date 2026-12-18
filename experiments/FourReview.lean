@@ -14,8 +14,8 @@ open Lean
 run_cmd
   let env ← getEnv
   checkReviewImports [
-    (`library.Review.Folding, [`library.Review.Binary]),
-    (`examples.Folding, [`library.Review.Folding, `library.Core, `library.Agreement])]
+    (`library.Review.Library.Folding, [`library.Review.Library.Binary]),
+    (`examples.Folding, [`library.Review.Library.Folding, `library.Core, `library.Agreement])]
   let claim := `DriftLab.Folding.Four.Knowledge
   let some idx := env.getModuleIdx? `experiments.FourFolds | throwError "missing four-fold verifier"
   unless env.getModuleIdxFor? claim == some idx do throwError "wrong claim source"

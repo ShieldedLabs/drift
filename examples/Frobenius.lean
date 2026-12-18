@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Frobenius
+public import library.Review.Library.Frobenius
 public import examples.R1CS
 public import Mathlib.Logic.Equiv.Fin.Basic
 

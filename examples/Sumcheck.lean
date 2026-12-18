@@ -1,9 +1,9 @@
 module
 
-public import library.Review.Sumcheck
+public import library.Review.Library.Sumcheck
 public import examples.BoundIdentity
 public import library.Agreement
-public import library.Lemmas
+public import library.Review.Framework.Accounting
 
 @[expose] public section
 /-! Equality-weighted quadratic sumcheck. The public input is a handle, a point

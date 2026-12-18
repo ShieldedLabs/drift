@@ -4,15 +4,13 @@ Drift is a Lean library for composing knowledge-soundness proofs against adaptiv
 
 ## Start here
 
-For the definitions that reach the high-level Recovery verifier, open
-[the seven review files](library/Review/README.md). The guide explains
-which equations each file contributes and where to stop.
+The [review guide](library/Review/README.md) separates three reading tasks.
 
-For Drift’s own reduction theorems, start with the following definitions.
+* **Review the framework.** Start at [composition and knowledge](library/Review/Framework/README.md). The two statements depend on 78 definition lines. The full reduction interface takes 170, including scoped invocation, accounting and transcripts.
+* **Review one construction.** Pick an [interface and its theorem statements](library/Review/Library/README.md). Each proof states the assumptions it needs from its caller.
+* **Review an application.** Follow the definitions reached by that application's final statement. For example, the high-level Recovery verifier and statement together reach 173 Drift definition lines.
 
-* [Reduction and sequential composition](library/Core.lean#L49) define the verifier, prover and extractor. `R.compose S` runs the verifiers in order and the extractors in reverse.
-* [Scoped invocation](library/Invocation.lean) lets a caller keep state while an inner reduction runs. Both use the same oracle.
-* [Soundness](library/Theorems.lean#L130) proves that the costs add. The [review guide](REVIEW.md) lists assumptions and proof entry points.
+Run `lake --wfail build DriftLab experiments.FrameworkReview` to check the framework independently. See the [reduction guide](REVIEW.md) for worked protocols.
 
 Use `import DriftLab` for just this interface, or `import Drift` to include `Drift.Core` and `Drift.Coding` too. The reduction namespace is `DriftLab` in either case. Examples and experiments have separate imports.
 

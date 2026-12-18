@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Compression
+public import library.Review.Library.Compression
 public import library.Core
 public import Mathlib.Data.FinEnum
 
