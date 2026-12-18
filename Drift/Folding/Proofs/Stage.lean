@@ -1,7 +1,7 @@
 module
 
 public import Drift.Folding.Stage
-public import Drift.Binary.Proofs.Binary
+public import Drift.Binary.Proofs.Tables
 public import Drift.Core.Proofs.Preservation
 
 @[expose] public section

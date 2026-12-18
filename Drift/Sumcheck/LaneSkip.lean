@@ -1,7 +1,7 @@
 module
 
 public import Drift.Sumcheck.Constraints
-public import Drift.Sumcheck.Sumcheck
+public import Drift.Sumcheck.Protocol
 
 @[expose] public section
 /-! Reduce 64 zero claims to ordinary sumcheck. Each lane has three private

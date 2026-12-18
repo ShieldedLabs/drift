@@ -1,7 +1,7 @@
 module
 
 import Audit.Imports
-import all Drift.Sumcheck.Proofs.Sumcheck
+import all Drift.Sumcheck.Proofs.Protocol
 import all Drift.Sumcheck.Proofs.LaneSkip
 import all Drift.Sumcheck.Proofs.R1CSAlgebra
 import all Drift.Sumcheck.Proofs.R1CS
@@ -24,14 +24,14 @@ run_cmd
     (`Drift.Binary.Prover, [`Drift.Binary.Tables]),
     (`Drift.Binary.Agreement, [`Drift.Binary.Prover]),
     (`Drift.Sumcheck.BoundIdentity, [`Drift.Sumcheck.Identity]),
-    (`Drift.Sumcheck.Sumcheck, [`Drift.Sumcheck.Round, `Drift.Sumcheck.BoundIdentity, `Drift.Binary.Agreement, `Drift.Core.Accounting]),
-    (`Drift.Sumcheck.LaneSkip, [`Drift.Sumcheck.Sumcheck, `Drift.Sumcheck.Constraints]),
+    (`Drift.Sumcheck.Protocol, [`Drift.Sumcheck.Round, `Drift.Sumcheck.BoundIdentity, `Drift.Binary.Agreement, `Drift.Core.Accounting]),
+    (`Drift.Sumcheck.LaneSkip, [`Drift.Sumcheck.Protocol, `Drift.Sumcheck.Constraints]),
     (`Drift.Sumcheck.R1CS, [`Drift.Sumcheck.LaneSkip]),
     (`Drift.Sumcheck.Frobenius, [`Drift.Sumcheck.R1CS, `Drift.Sumcheck.Switch]),
     (`Drift.Sumcheck.Inner, [`Drift.Sumcheck.Frobenius])]
   for (source, claim, proof, kind) in [
-      (`Drift.Sumcheck.Sumcheck, `Drift.Sumcheck.Security, `Drift.Sumcheck.verified, `Drift.Sound),
-      (`Drift.Sumcheck.Sumcheck, `Drift.Sumcheck.Knowledge, `Drift.Sumcheck.knowledge, `Drift.KnowledgeSound),
+      (`Drift.Sumcheck.Protocol, `Drift.Sumcheck.Security, `Drift.Sumcheck.verified, `Drift.Sound),
+      (`Drift.Sumcheck.Protocol, `Drift.Sumcheck.Knowledge, `Drift.Sumcheck.knowledge, `Drift.KnowledgeSound),
       (`Drift.Sumcheck.LaneSkip, `Drift.LaneSkip.Security, `Drift.LaneSkip.verified, `Drift.Sound),
       (`Drift.Sumcheck.LaneSkip, `Drift.LaneSkip.Knowledge, `Drift.LaneSkip.knowledge, `Drift.KnowledgeSound),
       (`Drift.Sumcheck.R1CS, `Drift.R1CS.Security, `Drift.R1CS.verified, `Drift.Sound),

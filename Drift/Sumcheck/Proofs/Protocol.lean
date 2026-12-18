@@ -1,6 +1,6 @@
 module
 
-public import Drift.Sumcheck.Sumcheck
+public import Drift.Sumcheck.Protocol
 public import Drift.Sumcheck.Proofs.BoundIdentity
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.Ring

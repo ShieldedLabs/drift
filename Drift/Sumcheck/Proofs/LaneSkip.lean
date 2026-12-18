@@ -1,7 +1,7 @@
 module
 
 public import Drift.Sumcheck.LaneSkip
-public import Drift.Sumcheck.Proofs.Sumcheck
+public import Drift.Sumcheck.Proofs.Protocol
 
 @[expose] public section
 noncomputable section
