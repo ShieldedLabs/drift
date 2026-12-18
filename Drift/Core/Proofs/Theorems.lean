@@ -199,22 +199,4 @@ theorem Algo.prob_le_of_replay (p : Algo O X) {a b : Log O → X → Prop}
   specialize h l x ok
   split_ifs <;> grind
 
-/-- A single exceptional event can protect a whole composition, including
-    extraction. The extractor can return none on the exceptional logs. -/
-theorem Sound.ofGuard {Y : Type} {P : X → Prop} {T : Y → Prop}
-    {R : Reduction (O := O) (.output P) (.output T) M}
-    (ok : Log O → Prop)
-    (bound : ∀ {Z : Type} (p : Algo O Z), p.prob (fun l _ => ¬ok l) ≤ p.expect [] (fun l _ => f l))
-    (preserve : ∀ l, ok l → ∀ x m y, (R.reduce x m).replay l = some y →
-      T y → P x ∧ R.extract l x m () = some ()) :
-    Sound R f := by
-  intro adv choose
-  refine le_trans ?_ (bound (R.run adv))
-  apply Algo.expect_le_of_replay
-  rintro l ⟨x,m,y⟩ replay
-  simp [Reduction.run, Algo.replay_bind, Algo.replay, Option.bind_eq_some_iff, Prod.exists] at replay
-  have h := fun good => preserve l good x m y replay.2
-  dsimp only
-  cases choose l x m y <;> simp [Boundary.output, Boundary.input] <;> split_ifs <;> grind
-
 end Drift

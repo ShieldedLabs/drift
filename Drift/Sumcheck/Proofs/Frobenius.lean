@@ -116,7 +116,6 @@ theorem round_sound (k : ℕ) :
       simp only [round,Option.bind_some,Option.some.injEq,exists_eq_left']
       exact indicator _ _ _ (gain W)
 
-
 theorem rounds_sound (k : ℕ) :
     Sound (rounds B fixed keep oracle k) (Log.weightedCount (rate oracle k)) := by
   induction k with

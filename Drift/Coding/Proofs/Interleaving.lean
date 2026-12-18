@@ -1,7 +1,7 @@
 module
 
-public import Drift.Coding.Inherited
-import Drift.Coding.Projection
+public import Drift.Coding.Proofs.Inherited
+import Drift.Coding.Proofs.Projection
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Module.LinearMap.Basic
 import Mathlib.Tactic.Positivity

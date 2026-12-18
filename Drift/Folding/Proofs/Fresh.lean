@@ -2,7 +2,7 @@ module
 
 public import Drift.Folding.Proofs.Anchors
 public import Drift.Folding.Proofs.FoldGain
-public import Drift.Coding.Excess
+public import Drift.Coding.Proofs.Excess
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith

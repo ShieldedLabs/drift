@@ -184,5 +184,4 @@ theorem step_card [CharP F 2] (k : Request H F b n) :
   refine (Fintype.card_congr (show Answer replies (.step n k) ≃ _ from e)).trans ?_
   convert! Fintype.card_subtype_compl (fun r => r = 1 + k.1.y 0) using 1
 
-
 end Drift.Sumcheck

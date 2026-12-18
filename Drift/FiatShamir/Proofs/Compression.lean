@@ -2,7 +2,7 @@ module
 
 public import Drift.FiatShamir.Compression
 public import Mathlib.Data.FinEnum
-public import Drift.FiatShamir.Chain
+public import Drift.FiatShamir.Proofs.Chain
 import Mathlib.Data.BitVec
 
 @[expose] public section

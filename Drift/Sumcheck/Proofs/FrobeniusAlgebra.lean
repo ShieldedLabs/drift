@@ -68,7 +68,6 @@ theorem entry (d : Functional H F (N*128)) (w : Bits (N*128)) :
     (fun v : Fin N × Fin 128 => d.coeff (finProdFinEquiv v) * bit (w (finProdFinEquiv v)))
     (fun i => d.coeff i * bit (w i)) (fun _ => rfl),Fintype.sum_prod_type]
 
-
 private theorem positive (k : ℕ) : 0 < width k := by
   induction k with
   | zero => exact Nat.zero_lt_one

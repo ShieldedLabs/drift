@@ -1,6 +1,6 @@
 module
 
-public import Drift.Coding.Sampling
+public import Drift.Coding.Proofs.Sampling
 public import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.FieldSimp
 public import Mathlib.Algebra.Module.LinearMap.Defs

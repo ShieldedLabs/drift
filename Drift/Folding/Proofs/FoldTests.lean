@@ -1,7 +1,7 @@
 module
 
 public import Drift.Folding.Proofs.Folding
-import Drift.Coding.Projection
+import Drift.Coding.Proofs.Projection
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination

@@ -1,7 +1,7 @@
 module
 
 public import Drift.Binary.Agreement
-public import Drift.Coding.Probes
+public import Drift.Coding.Proofs.Probes
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Data.Finset.Prod
 

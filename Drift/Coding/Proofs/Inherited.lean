@@ -1,7 +1,7 @@
 module
 
-public import Drift.Coding.Pairs
-public import Drift.Coding.Paths
+public import Drift.Coding.Proofs.Pairs
+public import Drift.Coding.Proofs.Paths
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Tactic.Positivity
 

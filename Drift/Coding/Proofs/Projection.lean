@@ -1,6 +1,6 @@
 module
 
-public import Drift.Coding.Sampling
+public import Drift.Coding.Proofs.Sampling
 public import Mathlib.Algebra.Module.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
 

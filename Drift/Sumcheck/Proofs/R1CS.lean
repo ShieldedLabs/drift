@@ -2,8 +2,8 @@ module
 
 public import Drift.Sumcheck.Proofs.R1CSAlgebra
 public import Drift.Sumcheck.Proofs.LaneSkip
-import Drift.Coding.Probes
-import Drift.Coding.Projection
+import Drift.Coding.Proofs.Probes
+import Drift.Coding.Proofs.Projection
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.BigOperators.Fin
@@ -72,7 +72,6 @@ private theorem packet_bound (h : H) (w : Bits n) :
 
 end Packet
 
-
 private theorem collision {A : Type} [Fintype A] (z : A ↪ F) (u v : F[X])
     (du : u.natDegree ≤ 126) (dv : v.natDegree ≤ 126) (ne : u ≠ v) :
     chance (fun a => u.eval (z a) = v.eval (z a)) ≤ 126 / Fintype.card A := by
@@ -121,7 +120,6 @@ private theorem skip_bound (k : LaneSkip.Request H F (p+t)) (w : Bits n) :
     exact bad.2.2
   exact impossible (by positivity) fun _ bad => hw bad.2.1.1
 
-
 private theorem affine (e : Fin 3 → F) (a : F) (ne : e ≠ 0) :
     chance (fun r : Mix F => ∑ i, r i * e i = a) ≤ 1 / Fintype.card F := by
   obtain ⟨i,hi⟩ := Function.ne_iff.mp ne
@@ -164,7 +162,6 @@ private theorem mix_bound (x : Terminal H F (p+t)) (m : F × F) (w : Bits n) :
   exact subset (affine e a ne) fun r bad => eq r bad.2
 
 end Batch
-
 
 /-- For each key, charge only a false-to-true transition on its fixed witness.
 Extraction passes the witness supplied by the continuation back unchanged. -/
@@ -235,7 +232,6 @@ theorem packet_sound : Sound (packet I fixed nodes later) (Log.weightedCount pac
       | packet h => exact packet_bound (F := F) I fixed h (fixed h)
       | _ => simp [packetBad,chance,packetRate]
     · simp [packetBad,chance,packetRate]
-
 
 omit [CharP F 2] in
 theorem skip_sound : Sound (skip I fixed nodes later) (Log.weightedCount (skipRate nodes)) := by

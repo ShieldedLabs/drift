@@ -1,5 +1,6 @@
 module
 
+public import Drift.Data.Bits
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.Pi
@@ -13,7 +14,8 @@ noncomputable section
 namespace Drift.Binary
 open scoped Classical
 
-abbrev Bits (n : ℕ) := Fin n → Bool
+export Drift.Data (Bits)
+
 abbrev Cube (n : ℕ) (V : Type) := Bits n → V
 abbrev Table (F : Type) (m n : ℕ) := Cube n (Cube m F)
 abbrev Point (F : Type) (m n : ℕ) := (Fin n → F) × (Fin m → F)

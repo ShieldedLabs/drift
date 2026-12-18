@@ -1,7 +1,7 @@
 module
 
 public import Drift.Folding.Stage
-public import Drift.Coding.Inherited
+public import Drift.Coding.Proofs.Inherited
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 @[expose] public section

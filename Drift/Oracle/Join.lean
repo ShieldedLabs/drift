@@ -1,5 +1,6 @@
 module
-public import Drift.Core.Proofs.Theorems
+
+public import Mathlib.Data.Fintype.Defs
 
 /-! A disjoint union of ideal query families shares one chronological log. -/
 @[expose] public section
