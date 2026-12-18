@@ -1,7 +1,10 @@
 module
 
-public import Drift.Sumcheck.Switch
-public import Drift.Sumcheck.R1CS
+public import Drift.Frobenius.Switch
+public import Drift.Binary.Functional
+public import Drift.Binary.Tables
+public import Drift.Core.Knowledge
+public import Drift.Core.Accounting
 public import Mathlib.Logic.Equiv.Fin.Basic
 
 @[expose] public section
@@ -10,7 +13,7 @@ Each message names the upper half of a twisted sum before the challenge.
 The input functional can have unrelated coefficients at every bit. -/
 noncomputable section
 namespace Drift.Frobenius
-open Binary R1CS
+open Binary
 open scoped Classical
 
 variable {H F : Type} [Field F] [Fintype F] [CharP F 2] {N k : ℕ}

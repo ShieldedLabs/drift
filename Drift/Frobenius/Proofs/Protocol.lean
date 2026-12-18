@@ -1,6 +1,6 @@
 module
 
-public import Drift.Sumcheck.Proofs.FrobeniusAlgebra
+public import Drift.Frobenius.Proofs.Algebra
 public import Drift.Core.Proofs.Theorems
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Order.BigOperators.Expect
@@ -10,7 +10,7 @@ import Mathlib.Tactic.Positivity
 @[expose] public section
 noncomputable section
 namespace Drift.Frobenius
-open Binary R1CS Finset
+open Binary Finset
 open scoped Classical BigOperators
 
 variable {H F : Type} [Field F] [Fintype F] [CharP F 2] {N k : ℕ}

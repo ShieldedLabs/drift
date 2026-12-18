@@ -51,17 +51,24 @@ Each `Proofs/` directory contains its derivations and proof-specific helpers.
 | Probability | [Finite draws](Drift/Probability/Draw.lean), [uniform maps](Drift/Probability/Uniform.lean) | [Averages, probabilities and a rank bound](Drift/Probability/Proofs/) |
 | Oracle | [Disjoint families](Drift/Oracle/Join.lean), [renaming](Drift/Oracle/Rename.lean), [tables](Drift/Oracle/Table.lean), [allowances](Drift/Oracle/Allowance.lean) | [Changes of coordinates and adaptive query costs](Drift/Oracle/Proofs/) |
 | Binary | [Multilinear tables](Drift/Binary/Tables.lean), [indices](Drift/Binary/Index.lean), [agreement](Drift/Binary/Agreement.lean) | [Evaluation, batching and address identities](Drift/Binary/Proofs/) |
-| Sumcheck | [Round](Drift/Sumcheck/Round.lean), [constraints](Drift/Sumcheck/Constraints.lean), [Frobenius switch](Drift/Sumcheck/Switch.lean) | [Soundness and extraction](Drift/Sumcheck/Proofs/) for the [protocol](Drift/Sumcheck/Protocol.lean), [R1CS](Drift/Sumcheck/R1CS.lean) and [inner composition](Drift/Sumcheck/Inner.lean) |
+| Sumcheck | [Round](Drift/Sumcheck/Round.lean), [protocol](Drift/Sumcheck/Protocol.lean) | [Soundness and extraction](Drift/Sumcheck/Proofs/) for equality-weighted quadratic sums |
+| Lane skip | [Interpolation](Drift/LaneSkip/Interpolation.lean), [protocol](Drift/LaneSkip/Protocol.lean) | [Reducing 64 zero claims to one sumcheck](Drift/LaneSkip/Proofs/Protocol.lean) |
+| Frobenius | [Switch](Drift/Frobenius/Switch.lean), [protocol](Drift/Frobenius/Protocol.lean) | [Packing and soundness](Drift/Frobenius/Proofs/) for a 128-bit basis |
 | Folding | [Claims](Drift/Folding/Claims.lean), [stage](Drift/Folding/Stage.lean), [projection](Drift/Folding/Projection.lean), [disclosure](Drift/Folding/Disclosure.lean) | [Honest execution, local bounds and recovery](Drift/Folding/Proofs/) |
 | Coding | [List bound](Drift/Coding/ListBounds.lean), [probes](Drift/Coding/Probes.lean), [triples](Drift/Coding/Triples.lean) | [Packing, Johnson bounds, collisions and interleaving](Drift/Coding/Proofs/) |
 | Decoding | [Reader and correction radius](Drift/Decoding/Reader.lean), [product tree](Drift/Decoding/Tree.lean), [matrix updates](Drift/Decoding/Matrix.lean) | [Interpolation, decoding with erasures and cost](Drift/Decoding/Proofs/) |
 | Merkle | [Sparse binary multiproofs](Drift/Merkle/Frontier.lean) | [Exact consumption and sibling count](Drift/Merkle/Proofs/Frontier.lean) |
 | Fiat–Shamir | [Compression domain](Drift/FiatShamir/Compression.lean), [chain](Drift/FiatShamir/Chain.lean) | [State cardinality and collision accounting](Drift/FiatShamir/Proofs/) for an ideal oracle with BLAKE3-shaped inputs and outputs |
 
-The [64-lane skip](Drift/Sumcheck/LaneSkip.lean) is one particular
+Sumcheck takes three tables and a claimed sum. The optional lane skip feeds
+it one interpolated claim. Frobenius works independently on a [binary
+functional](Drift/Binary/Functional.lean). Applications supply any R1CS
+interpretation of the tables and decide how to compose these reductions.
+
+The [64-lane skip](Drift/LaneSkip/Protocol.lean) is one particular
 construction. Its interpolants have degree at most 63. A quadratic expression
 therefore has degree at most 126, and the proposal specifies 64 zeros and 63
-other values at distinct nodes. The [proof](Drift/Sumcheck/Proofs/LaneSkip.lean)
+other values at distinct nodes. The [proof](Drift/LaneSkip/Proofs/Protocol.lean)
 and rate use those numbers. The caller chooses the field, embeds the nodes and
 decides whether to use this variant. The knowledge results for intermediate
 reductions require a sound continuation.
@@ -86,8 +93,8 @@ checks its import boundary and theorem axioms, prints the signatures and counts
 each nonblank, noncomment source line in the reached declaration ranges once.
 It follows theorem types and definition bodies, excluding proof scripts.
 The second command builds all domains. [Audit.Library](Audit/Library.lean)
-checks that the interfaces import no proof modules. [Audit.Sumcheck](Audit/Sumcheck.lean)
-also checks that each named proof establishes the advertised proposition and
+checks that the interfaces import no proof modules. [Audit.Reductions](Audit/Reductions.lean)
+checks the import directions above, including proof dependencies. It also checks that each named proof establishes the advertised proposition and
 uses only the standard Lean axioms.
 
 This is a breaking change. The reduction namespace is `Drift`. Replace
