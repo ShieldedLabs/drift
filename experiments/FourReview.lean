@@ -1,6 +1,6 @@
 module
 
-import Lean
+import experiments.ReviewImports
 import all experiments.FourFolds
 import all experiments.FourAdaptive
 import all experiments.FourRecovery
@@ -13,11 +13,9 @@ open Lean
 
 run_cmd
   let env ← getEnv
-  let some folding := env.getModuleIdx? `library.Review.Folding | throwError "missing folding equations"
-  for dep in env.header.moduleData[folding.toNat]!.imports do
-    unless dep.module == `library.Review.Binary || (`Init).isPrefixOf dep.module ||
-        (`Mathlib).isPrefixOf dep.module do
-      throwError m!"unexpected import in library.Review.Folding of {dep.module}"
+  checkReviewImports [
+    (`library.Review.Folding, [`library.Review.Binary]),
+    (`examples.Folding, [`library.Review.Folding, `library.Core, `library.Agreement])]
   let claim := `DriftLab.Folding.Four.Knowledge
   let some idx := env.getModuleIdx? `experiments.FourFolds | throwError "missing four-fold verifier"
   unless env.getModuleIdxFor? claim == some idx do throwError "wrong claim source"

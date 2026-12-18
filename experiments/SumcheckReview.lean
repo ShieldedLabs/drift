@@ -1,6 +1,6 @@
 module
 
-import Lean
+import experiments.ReviewImports
 import all examples.Proofs.Sumcheck
 import all examples.Proofs.LaneSkip
 import all examples.Proofs.R1CSAlgebra
@@ -15,24 +15,19 @@ open Lean
 
 run_cmd
   let env ← getEnv
-  for (m, allowed) in [
-      (`library.Review.Binary, []),
-      (`library.Review.Sumcheck, [`library.Review.Binary]),
-      (`library.Review.Constraints, [`library.Review.Sumcheck]),
-      (`library.Review.Frobenius, []),
-      (`library.Binary, [`library.Review.Binary]),
-      (`library.Agreement, [`library.Binary]),
-      (`examples.BoundIdentity, [`examples.Identity]),
-      (`examples.Sumcheck, [`library.Review.Sumcheck, `examples.BoundIdentity, `library.Agreement, `library.Lemmas]),
-      (`examples.LaneSkip, [`examples.Sumcheck, `library.Review.Constraints]),
-      (`examples.R1CS, [`examples.LaneSkip]),
-      (`examples.Frobenius, [`examples.R1CS, `library.Review.Frobenius]),
-      (`examples.Inner, [`examples.Frobenius])] do
-    let some idx := env.getModuleIdx? m | throwError m!"missing module {m}"
-    for dep in env.header.moduleData[idx.toNat]!.imports do
-      unless dep.module ∈ allowed || (`Init).isPrefixOf dep.module ||
-          (`Mathlib).isPrefixOf dep.module do
-        throwError m!"unexpected import in {m} of {dep.module}"
+  checkReviewImports [
+    (`library.Review.Binary, []),
+    (`library.Review.Sumcheck, [`library.Review.Binary]),
+    (`library.Review.Constraints, [`library.Review.Sumcheck]),
+    (`library.Review.Frobenius, []),
+    (`library.Binary, [`library.Review.Binary]),
+    (`library.Agreement, [`library.Binary]),
+    (`examples.BoundIdentity, [`examples.Identity]),
+    (`examples.Sumcheck, [`library.Review.Sumcheck, `examples.BoundIdentity, `library.Agreement, `library.Lemmas]),
+    (`examples.LaneSkip, [`examples.Sumcheck, `library.Review.Constraints]),
+    (`examples.R1CS, [`examples.LaneSkip]),
+    (`examples.Frobenius, [`examples.R1CS, `library.Review.Frobenius]),
+    (`examples.Inner, [`examples.Frobenius])]
   for (source, claim, proof, kind) in [
       (`examples.Sumcheck, `DriftLab.Sumcheck.Security, `DriftLab.Sumcheck.verified, `DriftLab.Sound),
       (`examples.Sumcheck, `DriftLab.Sumcheck.Knowledge, `DriftLab.Sumcheck.knowledge, `DriftLab.KnowledgeSound),

@@ -1,5 +1,10 @@
 # Reviewing a reduction
 
+If you are reviewing the high-level Recovery application, use the
+[verifier definitions](library/Review/README.md). The rest of this guide
+covers Drift’s standalone claims, including the hypotheses imposed on
+each continuation.
+
 For the [composed inner reduction](examples/Inner.md), follow the bit functional
 through seven Frobenius rounds to a single packed word functional. The knowledge
 theorem assumes a sound continuation extracting the packed words.

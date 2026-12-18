@@ -1,6 +1,6 @@
 module
 
-import Lean
+import experiments.ReviewImports
 import all examples.Proofs.Identity
 import all examples.Proofs.EvalCheck
 import all examples.Proofs.FiatShamir
@@ -12,19 +12,14 @@ open Lean
 
 run_cmd
   let env ← getEnv
-  for (m, allowed) in [
-      (`library.Review.Oracle, []), (`library.Review.Compression, []),
-      (`library.Core, [`library.Review.Oracle]), (`library.Interpolation, []),
-      (`library.Transcript, [`library.Core]),
-      (`examples.Identity, [`library.Core]),
-      (`examples.EvalCheck, [`examples.Identity, `library.Interpolation, `library.Transcript]),
-      (`library.FiatShamir.Blake3, [`library.Core, `library.Review.Compression]),
-      (`examples.FiatShamir, [`examples.EvalCheck, `library.FiatShamir.Blake3])] do
-    let some idx := env.getModuleIdx? m | throwError m!"missing module {m}"
-    for dep in env.header.moduleData[idx.toNat]!.imports do
-      unless dep.module ∈ allowed || (`Init).isPrefixOf dep.module ||
-             (`Mathlib).isPrefixOf dep.module do
-        throwError m!"{m} imports {dep.module}, outside the review boundary"
+  checkReviewImports [
+    (`library.Review.Oracle, []), (`library.Review.Compression, []),
+    (`library.Core, [`library.Review.Oracle]), (`library.Interpolation, []),
+    (`library.Transcript, [`library.Core]),
+    (`examples.Identity, [`library.Core]),
+    (`examples.EvalCheck, [`examples.Identity, `library.Interpolation, `library.Transcript]),
+    (`library.FiatShamir.Blake3, [`library.Core, `library.Review.Compression]),
+    (`examples.FiatShamir, [`examples.EvalCheck, `library.FiatShamir.Blake3])]
   for (claim, source, proof) in [
       (`DriftLab.Identity.Security, `examples.Identity, `DriftLab.Identity.verified),
       (`DriftLab.EvalCheck.Security, `examples.EvalCheck, `DriftLab.EvalCheck.verified),
