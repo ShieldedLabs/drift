@@ -222,7 +222,6 @@ private def defaultStripPrefixes : List String := [
   "Drift.Core.",
   "Drift.Coding.FoldSetup.",
   "Drift.Coding.",
-  "Drift.LinearZK.",
   "Polynomial.",
   "Function."
 ]

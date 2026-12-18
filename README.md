@@ -1,17 +1,21 @@
-# DriftLab
+# Drift
 
-This branch adds a Lean framework for composing knowledge-soundness proofs against adaptive oracle queries. A reduction carries a public claim forward and extracts a witness backwards. Its soundness bound is the expected change in one scalar potential. Composition adds costs on a shared log, including abandoned attempts and verifier queries.
+Drift is a Lean library for composing knowledge-soundness proofs against adaptive oracle queries. A reduction carries a public claim forward and extracts a witness backwards. Its soundness bound controls the expected change in one scalar potential. Composition adds costs on a shared log, including abandoned attempts and verifier queries.
 
 ## Start here
 
-Use Lean 4.36.0 and Mathlib 4.36.0. The Lake dependency name is `drift`. Pin a commit from the `codex/driftlab` branch for reproducible builds.
+* [Reduction and sequential composition](library/Core.lean#L95) define the verifier, prover and extractor. `R.compose S` runs the verifiers in order and the extractors in reverse.
+* [Scoped invocation](library/Invocation.lean) lets a caller keep state while an inner reduction runs. Both use the same oracle.
+* [Soundness](library/Theorems.lean#L130) proves that the costs add. The [review guide](REVIEW.md) lists assumptions and proof entry points.
+
+Use `import DriftLab` for just this interface, or `import Drift` to include `Drift.Core` and `Drift.Coding` too. The reduction namespace is `DriftLab` in either case. Examples and experiments have separate imports.
+
+The Lake package is `drift`. Use `rev = "main"` in the consuming project and commit its Lake manifest to lock the resolved revision. Run `lake update drift` to advance it. The project uses Lean and Mathlib 4.36.0.
 
 ```sh
 lake exe cache get
-lake --wfail build DriftLab DriftLabExamples DriftLabExperiments
+lake --wfail build
 ```
-
-Use `import DriftLab` for the [core definitions](library/Core.lean), [composition theorems](library/Theorems.lean) and [transcripts](library/Transcript.lean). The protocol modules are separate imports. The [review guide](REVIEW.md) lists the assumptions and proof entry points.
 
 | Lean import | What to review |
 | --- | --- |
@@ -28,13 +32,13 @@ Import [Drift.Coding.ListBounds](Drift/Coding/ListBounds.lean) for either counti
 * `ListBound.johnson` uses the exact Johnson bound when `j² > n (k − 1)`.
 * `ListBound.packing` counts disjoint families of `k`-subsets and works beyond the Johnson radius.
 
-## Existing Drift modules
+## Original interaction framework
 
-The original framework remains available under `import Drift`. DriftLab has its own definitions and proof interface. The following description applies to the original framework.
+The following sections describe the `Interact` and `SoundCert` interface in `Drift.Core`. It has a separate soundness proof from `DriftLab.Reduction`.
 
 Drift is a Lean library for proving the security of cryptographic protocols. When a hash takes the place of a verifier’s random challenge, a prover can try many messages, examine the challenge each would produce, and publish only its favorite transcript. How much does one more try buy?
 
-## The potential of a transcript
+### The potential of a transcript
 
 Consider a verifier that opens a committed table at a random position. The fraction of positions that pass is a natural score for the commitment. In a protocol with many rounds, the author chooses a score appropriate to each stage and proves that an accepting forgery has terminal score at least one. The mathematical task is to bound how far an adaptive prover can raise that score.
 
@@ -50,22 +54,18 @@ $$
 
 Here $x_+=\max(x,0)$, the indicator selects challenges that pass the round’s filter, and $\varepsilon$ is the round’s fresh error allowance. The author may assign carried risk $\delta_m$ to message $m$, subject to $\sum_{m\in S}\delta_m\le\delta$ for every finite set of distinct messages $S$. This is why the two coordinates matter. A prover can try several messages, but the same incoming risk must cover all their allocations. A drop in score on one challenge cannot cancel a gain on another. [Round certificates](Drift/Core/SoundSpec.lean)
 
-## Higher-order reductions
+### Higher-order reductions
 
 A reduction is a Lean function of type `A → Interact O B`. Given an input, it describes an interaction over oracles `O` that can return a value, exchange a prover message for a public challenge, or check auxiliary data such as a Merkle opening. The protocol defines the interaction. A separate certificate states its entry potential and the exit potential for each possible result.
 
 For example, suppose an inner protocol reduces a claim about a private witness to a linear equation on that witness. The inner protocol is sound, but its messages can reveal witness values. A zero-knowledge outer protocol can take the inner reduction as a function argument. It commits to the witness and random pads, runs the reduction with each private message $m_i$ published as $m_i+r_i$, and checks that removing the committed pads yields an inner transcript whose final equation holds for the committed witness.
 
-The outer soundness proof can then be written once for any inner reduction with the required certificate. At the call site, the inner reduction’s exit potential is the outer continuation’s entry potential. Lean’s `bind` connects the two computations, and `SoundCert.bind` connects their proofs. The masking certificate preserves the inner round’s soundness error. To establish zero knowledge, the outer protocol supplies a simulator for the verifier’s whole view, including the masked messages, commitments, and openings. [Interactions](Drift/Core/Interact.lean) · [Certificate composition](Drift/Core/SoundSpec.lean) · [Additive masking](Drift/Core/OtpMask.lean) · [Zero-knowledge simulation](Drift/LinearZK/MultiStage.lean)
+The outer soundness proof can then be written once for any inner reduction with the required certificate. At the call site, the inner reduction’s exit potential is the outer continuation’s entry potential. Lean’s `bind` connects the two computations, and `SoundCert.bind` connects their proofs. The masking certificate preserves the inner round’s soundness error. To establish zero knowledge, the outer protocol supplies a simulator for the verifier’s whole view, including the masked messages, commitments, and openings. [Interactions](Drift/Core/Interact.lean) · [Certificate composition](Drift/Core/SoundSpec.lean) · [Additive masking](Drift/Core/OtpMask.lean) · [Zero-knowledge definitions](Drift/Core/Spec/ZK.lean)
 
-## From rounds to a verifier
+### From rounds to a verifier
 
 For Fiat–Shamir, the author specifies how messages enter a chained hash transcript and how challenges are read from it, then proves that this plan respects the round certificates. [Fiat–Shamir compilation](Drift/Core/Chained.lean)
 
 The resulting soundness theorem concerns the non-interactive verifier running against an adversary with access to the same random oracle. Its bound charges the number of fresh Fiat–Shamir queries times a certified rate, with separate terms for hash collisions and related bad events. Repeating a query returns its recorded answer. The bound applies even when the prover uses those answers to decide what to try next and when to stop. [Adaptive drift bounds](Drift/Core/Drift.lean) · [Verifier security definitions](Drift/Core/Spec/Protocol.lean)
 
-Drift also includes agreement and sampling bounds for error-correcting codes, simulation arguments for zero knowledge, and security games for digital signatures. [Coding](Drift/Coding.lean) · [Zero knowledge](Drift/LinearZK.lean) · [Signatures](Drift/Core/Spec/Signature.lean)
-
-## Build
-
-Run `lake build` from the repository root. Use `import Drift` in a dependent Lean project.
+Drift also includes agreement and sampling bounds for error-correcting codes, simulation arguments for zero knowledge, and security games for digital signatures. [Coding](Drift/Coding.lean) · [Merkle hiding](Drift/Core/MerkleHiding.lean) · [Signatures](Drift/Core/Spec/Signature.lean)

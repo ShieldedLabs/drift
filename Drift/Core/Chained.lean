@@ -6,8 +6,7 @@ import Drift.Core.SoundSpec
 
 Compiles any high-level `Interact Base α` protocol + `SoundCert` directly to **one shared
 chained Fiat–Shamir oracle** `.fs : (Digest × Block) → Out` on `Chained.realOracles Base Block SQ`
-(matching `Drift.LinearZK.MultiStage`'s exact `Oracles` instance, with **zero** round labels,
-**zero** ideal per-step oracles, and **zero** order-cleanliness scaffolding):
+without separate round labels or per-step oracles.
 
 1. **Overlap-Capable `SqueezeSpec Digest Out` (`uniformId`, `uniformProd`, `ofUniformEquiv`):**
    Challenges, PoW tags, and nonces may read **any** projection of `Out` (overlapping or disjoint
