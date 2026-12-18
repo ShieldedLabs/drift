@@ -1,6 +1,6 @@
 name = "drift"
 version = "0.1.0"
-defaultTargets = ["Drift", "DriftRender", "DriftLab", "DriftLabExamples", "DriftLabExperiments"]
+defaultTargets = ["Drift", "DriftRender", "DriftLab", "DriftLabModules", "DriftLabExamples", "DriftLabExperiments"]
 
 [[require]]
 name = "mathlib"
@@ -29,7 +29,10 @@ allowNonModules = true
 
 [[lean_lib]]
 name = "DriftLab"
-globs = ["DriftLab", "library.+"]
+
+[[lean_lib]]
+name = "DriftLabModules"
+globs = ["library.+"]
 
 [[lean_lib]]
 name = "DriftLabExamples"

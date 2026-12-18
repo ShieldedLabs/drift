@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Binary
+public import library.Review.Library.Binary
 
 @[expose] public section
 /-! Binary tables. The first n coordinates select a column, the last m a value in it. -/

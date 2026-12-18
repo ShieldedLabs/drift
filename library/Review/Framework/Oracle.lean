@@ -38,6 +38,18 @@ def Log.lookup (l : Log O) (i : Q) : Option (O i) :=
   l.findSome? fun e =>
     if h : e.input = i then some (h ▸ e.output) else none
 
+/-- Each key appears at most once. Repeated queries leave the log unchanged. -/
+inductive Log.Clean : Log O → Prop where
+  | empty : Clean []
+  | fresh {l : Log O} {i : Q} (a : O i)
+      (ok : Clean l) (miss : Log.lookup l i = none) : Clean (l ++ [⟨i,a⟩])
+
+/-- Run using only recorded answers. A missing key causes replay to fail. -/
+def Algo.replay (p : Algo O X) (l : Log O) : Option X :=
+  match p with
+  | .done x => some x
+  | .query i next => (Log.lookup l i).bind fun a => (next a).replay l
+
 variable [∀ i, Fintype (O i)]
 
 /-- A fresh query takes the uniform average over all possible answers.

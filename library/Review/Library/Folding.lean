@@ -1,6 +1,6 @@
 module
 
-public import library.Review.Binary
+public import library.Review.Library.Binary
 
 @[expose] public section
 /-! A public folding state keeps the original anchors, the current sum

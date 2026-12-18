@@ -13,12 +13,12 @@ open Lean
 run_cmd
   let env ← getEnv
   checkReviewImports [
-    (`library.Review.Oracle, []), (`library.Review.Compression, []),
-    (`library.Core, [`library.Review.Oracle]), (`library.Interpolation, []),
-    (`library.Transcript, [`library.Core]),
+    (`library.Review.Framework.Oracle, []), (`library.Review.Library.Compression, []),
+    (`library.Core, [`library.Review.Framework.Knowledge]), (`library.Interpolation, []),
+    (`library.Transcript, [`library.Core, `library.Review.Framework.Transcript]),
     (`examples.Identity, [`library.Core]),
     (`examples.EvalCheck, [`examples.Identity, `library.Interpolation, `library.Transcript]),
-    (`library.FiatShamir.Blake3, [`library.Core, `library.Review.Compression]),
+    (`library.FiatShamir.Blake3, [`library.Core, `library.Review.Library.Compression]),
     (`examples.FiatShamir, [`examples.EvalCheck, `library.FiatShamir.Blake3])]
   for (claim, source, proof) in [
       (`DriftLab.Identity.Security, `examples.Identity, `DriftLab.Identity.verified),
